@@ -3,6 +3,9 @@ using DutchMetar.Core.Domain.Enums;
 using DutchMetar.Core.Features.Web.AirportSummary;
 using DutchMetar.Core.Helpers.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Logging;
+using NSubstitute;
 
 namespace DutchMetar.Core.Tests.Features.Web.AirportSummary;
 
@@ -63,7 +66,7 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
         await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
 
-        var result = await new GetAirportSummariesFeature(Context).GetAirportSummariesAsync();
+        var result = await CreateFeature().GetAirportSummariesAsync();
 
         var summary = Assert.Single(result);
         Assert.Equal("EHAM", summary.Icao);
@@ -114,7 +117,7 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
         await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
 
-        var result = await new GetAirportSummariesFeature(Context).GetAirportSummariesAsync();
+        var result = await CreateFeature().GetAirportSummariesAsync();
 
         var summary = Assert.Single(result);
         Assert.Equal("EHAM", summary.Icao);
@@ -136,7 +139,7 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
         await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
 
-        var result = await new GetAirportSummariesFeature(Context).GetAirportSummariesAsync();
+        var result = await CreateFeature().GetAirportSummariesAsync();
 
         Assert.Equal(DateTimeOffset.MinValue, Assert.Single(result).LatestForecast!.IssuedAt);
     }
@@ -159,8 +162,26 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
         await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
 
-        var result = await new GetAirportSummariesFeature(Context).GetAirportSummariesAsync();
+        var result = await CreateFeature().GetAirportSummariesAsync();
 
         Assert.Equal(100, result.Count);
+    }
+
+    private GetAirportSummariesFeature CreateFeature()
+    {
+        var cache = Substitute.For<IDistributedCache>();
+        cache.GetAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<byte[]?>(null));
+        cache.SetAsync(
+                Arg.Any<string>(),
+                Arg.Any<byte[]>(),
+                Arg.Any<DistributedCacheEntryOptions>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.CompletedTask);
+
+        return new GetAirportSummariesFeature(
+            Context,
+            cache,
+            Substitute.For<ILogger<GetAirportSummariesFeature>>());
     }
 }
