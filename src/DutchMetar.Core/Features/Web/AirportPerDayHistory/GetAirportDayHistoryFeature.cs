@@ -1,27 +1,43 @@
-﻿using DutchMetar.Core.Domain.Entities;
+﻿using System.Globalization;
+using DutchMetar.Core.Domain.Entities;
 using DutchMetar.Core.Domain.Exceptions;
 using DutchMetar.Core.Features.Web.AirportPerDayHistory.Interfaces;
 using DutchMetar.Core.Features.Web.AirportPerDayHistory.Models;
+using DutchMetar.Core.Infrastructure.Cache;
 using DutchMetar.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Logging;
 
 namespace DutchMetar.Core.Features.Web.AirportPerDayHistory;
 
 public class GetAirportDayHistoryFeature : IGetAirportDayHistoryFeature
 {
     private readonly DutchMetarContext  _context;
+    private readonly IDistributedCache _cache;
+    private readonly ILogger<GetAirportDayHistoryFeature> _logger;
 
-    public GetAirportDayHistoryFeature(DutchMetarContext context)
+    public GetAirportDayHistoryFeature(DutchMetarContext context, ILogger<GetAirportDayHistoryFeature> logger, IDistributedCache cache)
     {
         _context = context;
+        _logger = logger;
+        _cache = cache;
     }
 
     public async Task<AirportDayHistory> GetAirportDayHistoryAsync(GetAirportDayHistoryInput input, CancellationToken cancellationToken = default)
     {
+        var cacheKey = string.Format(CultureInfo.InvariantCulture, CacheConstants.AirportDayHistoryCacheKey,
+            input.Icao.ToUpperInvariant(), input.Date);
+        var existingCache = await _cache.TryGetJsonAsync<AirportDayHistory>(cacheKey, _logger, cancellationToken);
+        if (existingCache != null)
+        {
+            return existingCache;
+        }
+
         var airportData = await GetAirportWithMetar(input, cancellationToken);
         var sortedMetarData = airportData.MetarReports.OrderByDescending(x => x.IssuedAt).ToArray();
 
-        return new()
+        var data = new AirportDayHistory
         {
             Icao = airportData.Icao,
             IsMissingData = HasMissingData(sortedMetarData),
@@ -34,6 +50,9 @@ public class GetAirportDayHistoryFeature : IGetAirportDayHistoryFeature
                 WindSpeedKnots = x.WindSpeedKnots
             }).ToArray()
         };
+
+        await _cache.TrySetJsonAsync(cacheKey, data, CacheConstants.DefaultCacheOptions, _logger, cancellationToken);
+        return data;
     }
     
     /// <summary>

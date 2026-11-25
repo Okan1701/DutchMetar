@@ -2,9 +2,10 @@ using DutchMetar.Core.Domain.Entities;
 using DutchMetar.Core.Domain.Enums;
 using DutchMetar.Core.Features.Web.AirportSummary;
 using DutchMetar.Core.Helpers.Enums;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 
 namespace DutchMetar.Core.Tests.Features.Web.AirportSummary;
@@ -167,17 +168,35 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
         Assert.Equal(100, result.Count);
     }
 
-    private GetAirportSummariesFeature CreateFeature()
+    [Fact]
+    public async Task GetAirportSummariesAsync_WithCachedSummaries_ReturnsCachedWeatherAndForecast()
     {
-        var cache = Substitute.For<IDistributedCache>();
-        cache.GetAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<byte[]?>(null));
-        cache.SetAsync(
-                Arg.Any<string>(),
-                Arg.Any<byte[]>(),
-                Arg.Any<DistributedCacheEntryOptions>(),
-                Arg.Any<CancellationToken>())
-            .Returns(Task.CompletedTask);
+        var cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
+        var airport = new Airport { Icao = "EHAM", Name = "Schiphol" };
+        var issuedAt = new DateTimeOffset(2026, 10, 4, 10, 0, 0, TimeSpan.Zero);
+        var metar = new Metar { Airport = airport, RawMetar = "EHAM METAR", IssuedAt = issuedAt };
+        var taf = new Taf { Airport = airport, RawTaf = "EHAM TAF", IssuedAt = issuedAt };
+        Context.Metars.Add(metar);
+        Context.Tafs.Add(taf);
+        await Context.SaveChangesAsync();
+        await CreateFeature(cache).GetAirportSummariesAsync();
+
+        metar.RawMetar = "UPDATED METAR";
+        taf.RawTaf = "UPDATED TAF";
+        await Context.SaveChangesAsync();
+
+        var result = await CreateFeature(cache).GetAirportSummariesAsync();
+
+        var summary = Assert.Single(result);
+        Assert.Equal("EHAM", summary.Icao);
+        Assert.Equal("Schiphol", summary.Name);
+        Assert.Equal("EHAM METAR", summary.LatestWeather!.RawMetar);
+        Assert.Equal("EHAM TAF", summary.LatestForecast!.RawTaf);
+    }
+
+    private GetAirportSummariesFeature CreateFeature(IDistributedCache? cache = null)
+    {
+        cache ??= new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
 
         return new GetAirportSummariesFeature(
             Context,
