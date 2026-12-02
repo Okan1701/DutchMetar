@@ -1,6 +1,8 @@
 using System.Globalization;
 using DutchMetar.Core.Domain.Entities;
 using DutchMetar.Core.Domain.Exceptions;
+using DutchMetar.Core.Features.Web.TafHistory.Interfaces;
+using DutchMetar.Core.Features.Web.TafHistory.Models;
 using DutchMetar.Core.Infrastructure.Cache;
 using DutchMetar.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;

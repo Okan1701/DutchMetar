@@ -1,4 +1,4 @@
-﻿namespace DutchMetar.Core.Features.Web.MetarHistory;
+﻿namespace DutchMetar.Core.Features.Web.MetarHistory.Models;
 
 public class GetMetarHistoryResultReports
 {

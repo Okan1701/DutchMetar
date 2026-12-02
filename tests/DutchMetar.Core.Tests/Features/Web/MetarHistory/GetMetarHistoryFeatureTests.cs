@@ -1,6 +1,7 @@
 ﻿using DutchMetar.Core.Domain.Entities;
 using DutchMetar.Core.Domain.Exceptions;
 using DutchMetar.Core.Features.Web.MetarHistory;
+using DutchMetar.Core.Features.Web.MetarHistory.Models;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;

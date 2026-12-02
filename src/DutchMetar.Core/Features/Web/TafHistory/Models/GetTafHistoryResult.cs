@@ -1,16 +1,16 @@
-﻿namespace DutchMetar.Core.Features.Web.MetarHistory;
+namespace DutchMetar.Core.Features.Web.TafHistory.Models;
 
-public class GetMetarHistoryResult
+public class GetTafHistoryResult
 {
     public required string Icao { get; set; }
-    
+
     public string? AirportName { get; set; }
-    
+
     public int CurrentPage { get; set; }
-    
+
     public int MaxPages { get; set; }
-    
+
     public int TotalItems { get; set; }
 
-    public ICollection<GetMetarHistoryResultReports> MetarReports { get; set; } = [];
+    public ICollection<GetTafHistoryResultReport> TafReports { get; set; } = [];
 }

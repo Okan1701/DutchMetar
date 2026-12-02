@@ -1,4 +1,4 @@
-namespace DutchMetar.Core.Features.Web.TafHistory;
+namespace DutchMetar.Core.Features.Web.TafHistory.Models;
 
 public class GetTafHistoryRequest
 {
