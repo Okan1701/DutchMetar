@@ -4,8 +4,10 @@ using DutchMetar.Core.Features.Web.AirportPerDayHistory;
 using DutchMetar.Core.Features.Web.AirportPerDayHistory.Models;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using NSubstitute;
 
 namespace DutchMetar.Core.Tests.Features.Web.AirportPerDayHistory;
 
@@ -155,7 +157,7 @@ public class GetAirportDayHistoryFeatureTests : TestsWithContext
     {
         var schiphol = new Airport { Icao = "EHAM", Name = "Schiphol" };
         var rotterdam = new Airport { Icao = "EHRD", Name = "Rotterdam" };
-        var date = new DateTimeOffset(2026, 10, 4, 23, 30, 0, TimeSpan.Zero);
+        var date = new DateTimeOffset(2026, 10, 4, 12, 0, 0, TimeSpan.Zero);
         Context.Metars.AddRange(
             CreateMetar(schiphol, date, "EHAM METAR", 15),
             CreateMetar(rotterdam, date, "EHRD METAR", 16),
@@ -173,9 +175,49 @@ public class GetAirportDayHistoryFeatureTests : TestsWithContext
         Assert.Equal(expectedTemperature, Assert.Single(result.History).TemperatureCelsius);
     }
 
-    private GetAirportDayHistoryFeature CreateFeature()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GetAirportDayHistoryAsync_WithCacheFailure_ReturnsDatabaseHistory(bool readFails)
     {
-        return new GetAirportDayHistoryFeature(Context, NullLogger<GetAirportDayHistoryFeature>.Instance, _cache);
+        var cache = Substitute.For<IDistributedCache>();
+        cache.GetAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(readFails
+                ? Task.FromException<byte[]?>(new InvalidOperationException("Cache unavailable"))
+                : Task.FromResult<byte[]?>(null));
+        cache.SetAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<DistributedCacheEntryOptions>(),
+                Arg.Any<CancellationToken>())
+            .Returns(readFails
+                ? Task.CompletedTask
+                : Task.FromException(new InvalidOperationException("Cache unavailable")));
+
+        var airport = new Airport { Icao = "EHAM", Name = "Schiphol" };
+        Context.Airports.Add(airport);
+        Context.Metars.Add(CreateMetar(
+            airport,
+            new DateTimeOffset(2026, 10, 4, 12, 0, 0, TimeSpan.Zero),
+            "EHAM METAR",
+            temperature: 15,
+            dewpoint: 10,
+            visibility: 10000,
+            windSpeed: 10));
+        await Context.SaveChangesAsync();
+
+        var result = await CreateFeature(cache: cache, logger: Substitute.For<ILogger<GetAirportDayHistoryFeature>>())
+            .GetAirportDayHistoryAsync(new GetAirportDayHistoryInput { Icao = "EHAM", Date = new DateOnly(2026, 10, 4) });
+
+        Assert.Equal("EHAM", result.Icao);
+        Assert.Equal(15, Assert.Single(result.History).TemperatureCelsius);
+    }
+
+    private GetAirportDayHistoryFeature CreateFeature(
+        IDistributedCache? cache = null,
+        ILogger<GetAirportDayHistoryFeature>? logger = null)
+    {
+        cache ??= _cache;
+        logger ??= NullLogger<GetAirportDayHistoryFeature>.Instance;
+
+        return new GetAirportDayHistoryFeature(Context, logger, cache);
     }
 
     private static Metar CreateMetar(

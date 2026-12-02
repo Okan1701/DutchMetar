@@ -194,6 +194,35 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
         Assert.Equal("EHAM TAF", summary.LatestForecast!.RawTaf);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GetAirportSummariesAsync_WithCacheFailure_ReturnsDatabaseSummaries(bool readFails)
+    {
+        var cache = Substitute.For<IDistributedCache>();
+        cache.GetAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(readFails
+                ? Task.FromException<byte[]?>(new InvalidOperationException("Cache unavailable"))
+                : Task.FromResult<byte[]?>(null));
+        cache.SetAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<DistributedCacheEntryOptions>(),
+                Arg.Any<CancellationToken>())
+            .Returns(readFails
+                ? Task.CompletedTask
+                : Task.FromException(new InvalidOperationException("Cache unavailable")));
+
+        var airport = new Airport { Icao = "EHAM", Name = "Schiphol" };
+        var issuedAt = new DateTimeOffset(2026, 10, 4, 10, 0, 0, TimeSpan.Zero);
+        Context.Airports.Add(airport);
+        Context.Metars.Add(new Metar { Airport = airport, RawMetar = "EHAM METAR", IssuedAt = issuedAt });
+        await Context.SaveChangesAsync();
+
+        var result = await CreateFeature(cache).GetAirportSummariesAsync();
+
+        var summary = Assert.Single(result);
+        Assert.Equal("EHAM", summary.Icao);
+        Assert.Equal("EHAM METAR", summary.LatestWeather!.RawMetar);
+    }
+
     private GetAirportSummariesFeature CreateFeature(IDistributedCache? cache = null)
     {
         cache ??= new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
