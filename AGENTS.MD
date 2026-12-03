@@ -54,11 +54,13 @@ When writing unit tests, adhere to the following rules unless overriden in the u
 - Always have a clear scope when generating unit tests. If the user did not provide a clear scope, ask for it if able.
 - Always write tests cases for observable behavior. Do not write tests for implementation details
 - Avoid testing builtin or external frameworks. Assume that they work
-- When mocking dependencies, always do the least amount of mocking. Do not overengineer it.
+- When mocking dependencies, always do the least amount of mocking. Do not overengineer it. Keep it simple.
 - Do not overengineer the test cases. The fewer tests the better. 
 - When fixing failing tests, never adjust the target implementation itself to make the test pass unless agreed upon with the user.
 - Focus on testing actual business logic rather than testing infrastructure code.
 - When using placeholder/test values in objects, try to use plausible values.
+- When adding/updating/deleting test cases, avoid rewriting existing unit tests for no reason unless strictly neccesary
+- Avoid going into deep rabbit holes of arranging things just to unit test something.
 
 Folder structure:
 

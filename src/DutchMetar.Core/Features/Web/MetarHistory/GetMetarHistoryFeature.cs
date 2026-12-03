@@ -1,7 +1,12 @@
-﻿using DutchMetar.Core.Domain.Entities;
+﻿using System.Globalization;
+using DutchMetar.Core.Domain.Entities;
 using DutchMetar.Core.Domain.Exceptions;
+using DutchMetar.Core.Features.Web.MetarHistory.Interfaces;
+using DutchMetar.Core.Features.Web.MetarHistory.Models;
+using DutchMetar.Core.Infrastructure.Cache;
 using DutchMetar.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
 
 namespace DutchMetar.Core.Features.Web.MetarHistory;
@@ -12,11 +17,13 @@ public class GetMetarHistoryFeature : IGetMetarHistoryFeature
     
     private readonly DutchMetarContext _context;
     private readonly ILogger<GetMetarHistoryFeature> _logger;
+    private readonly IDistributedCache _cache;
 
-    public GetMetarHistoryFeature(ILogger<GetMetarHistoryFeature> logger, DutchMetarContext context)
+    public GetMetarHistoryFeature(ILogger<GetMetarHistoryFeature> logger, DutchMetarContext context, IDistributedCache cache)
     {
         _logger = logger;
         _context = context;
+        _cache = cache;
     }
 
     public async Task<GetMetarHistoryResult> GetHistoryAsync(GetMetarHistoryRequest request, CancellationToken cancellationToken = default)
@@ -25,6 +32,15 @@ public class GetMetarHistoryFeature : IGetMetarHistoryFeature
         Validate(request);
 
         var normalizedIcao = request.Icao.ToUpperInvariant();
+        var pageSize = request.PageSize ?? DefaultPageSize;
+        var cacheKey = string.Format(CultureInfo.InvariantCulture, CacheConstants.MetarHistoryCacheKey,
+            normalizedIcao, request.Page, pageSize, request.StartDate, request.EndDate);
+        var existingCache = await _cache.TryGetJsonAsync<GetMetarHistoryResult>(cacheKey, _logger, cancellationToken);
+        if (existingCache != null)
+        {
+            return existingCache;
+        }
+
         var airport = await _context.Airports
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Icao == normalizedIcao, cancellationToken);
@@ -64,7 +80,6 @@ public class GetMetarHistoryFeature : IGetMetarHistoryFeature
             query = query.Where(x => x.IssuedAt <= endDate);
         }
 
-        var pageSize = request.PageSize ?? DefaultPageSize;
         var totalData = await query.CountAsync(cancellationToken);
         var metarData = await query
             .OrderByDescending(x => x.IssuedAt)
@@ -72,7 +87,7 @@ public class GetMetarHistoryFeature : IGetMetarHistoryFeature
             .Take(pageSize)
             .ToArrayAsync(cancellationToken);
 
-        return new GetMetarHistoryResult
+        var result = new GetMetarHistoryResult
         {
             Icao = airport.Icao,
             AirportName = airport.Name,
@@ -89,6 +104,9 @@ public class GetMetarHistoryFeature : IGetMetarHistoryFeature
                 })
             ]
         };
+
+        await _cache.TrySetJsonAsync(cacheKey, result, CacheConstants.DefaultCacheOptions, _logger, cancellationToken);
+        return result;
     }
 
     private void Validate(GetMetarHistoryRequest request)

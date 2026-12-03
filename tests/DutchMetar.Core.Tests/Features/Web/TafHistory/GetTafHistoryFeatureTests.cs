@@ -1,7 +1,11 @@
 using DutchMetar.Core.Domain.Entities;
 using DutchMetar.Core.Domain.Exceptions;
 using DutchMetar.Core.Features.Web.TafHistory;
+using DutchMetar.Core.Features.Web.TafHistory.Models;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 
 namespace DutchMetar.Core.Tests.Features.Web.TafHistory;
@@ -10,6 +14,7 @@ public class GetTafHistoryFeatureTests : TestsWithContext
 {
     private readonly Airport _testAirport;
     private readonly GetTafHistoryFeature _feature;
+    private readonly MemoryDistributedCache _cache = new(Options.Create(new MemoryDistributedCacheOptions()));
 
     public GetTafHistoryFeatureTests() : base()
     {
@@ -22,7 +27,7 @@ public class GetTafHistoryFeatureTests : TestsWithContext
         Context.Airports.Add(_testAirport);
         Context.SaveChanges();
 
-        _feature = new GetTafHistoryFeature(Substitute.For<ILogger<GetTafHistoryFeature>>(), Context);
+        _feature = new GetTafHistoryFeature(Substitute.For<ILogger<GetTafHistoryFeature>>(), Context, _cache);
     }
 
     [Fact]
@@ -108,6 +113,113 @@ public class GetTafHistoryFeatureTests : TestsWithContext
             Icao = "XXXX",
             Page = 0
         }));
+    }
+
+    [Fact]
+    public async Task GetHistoryAsync_WithCachedHistory_ReturnsCachedReportsForLowercaseIcao()
+    {
+        var taf = CreateTaf("EHXX TAF", null);
+        Context.Tafs.Add(taf);
+        await Context.SaveChangesAsync();
+        var request = new GetTafHistoryRequest { Icao = _testAirport.Icao, Page = 0 };
+        await _feature.GetHistoryAsync(request);
+
+        taf.RawTaf = "UPDATED TAF";
+        await Context.SaveChangesAsync();
+        request.Icao = _testAirport.Icao.ToLowerInvariant();
+
+        var result = await _feature.GetHistoryAsync(request);
+
+        Assert.Equal(_testAirport.Icao, result.Icao);
+        Assert.Equal(_testAirport.Name, result.AirportName);
+        Assert.Equal(0, result.CurrentPage);
+        Assert.Equal(1, result.MaxPages);
+        Assert.Equal(1, result.TotalItems);
+        var report = Assert.Single(result.TafReports);
+        Assert.Equal(taf.Id, report.TafId);
+        Assert.Null(report.IssuedAt);
+        Assert.Equal("EHXX TAF", report.RawTaf);
+    }
+
+    [Theory]
+    [InlineData("Airport", 1, 1, "EHRD TAF")]
+    [InlineData("Page", 3, 1, "NEWER")]
+    [InlineData("PageSize", 3, 2, "LATEST")]
+    [InlineData("StartDate", 2, 1, "LATEST")]
+    [InlineData("EndDate", 1, 1, "OLDER")]
+    [InlineData("StartOffset", 2, 1, "LATEST")]
+    [InlineData("EndOffset", 2, 1, "NEWER")]
+    public async Task GetHistoryAsync_WithDifferentRequest_ReturnsSeparateHistory(
+        string changedParameter, int expectedTotal, int expectedCount, string expectedFirstReport)
+    {
+        var date = new DateTimeOffset(2026, 10, 4, 0, 0, 0, TimeSpan.Zero);
+        Context.Tafs.AddRange(
+            CreateTaf("OLDER", date.AddHours(10)),
+            CreateTaf("NEWER", date.AddDays(1).AddHours(10)),
+            CreateTaf("LATEST", date.AddDays(1).AddHours(23.5)),
+            new Taf
+            {
+                Airport = new Airport { Icao = "EHRD", Name = "Rotterdam" },
+                RawTaf = "EHRD TAF",
+                IssuedAt = date.AddHours(10)
+            });
+        await Context.SaveChangesAsync();
+        var request = new GetTafHistoryRequest
+        {
+            Icao = _testAirport.Icao, Page = 0, PageSize = 1, StartDate = date, EndDate = date.AddDays(1)
+        };
+        await _feature.GetHistoryAsync(request);
+
+        switch (changedParameter)
+        {
+            case "Airport": request.Icao = "EHRD"; break;
+            case "Page": request.Page = 1; break;
+            case "PageSize": request.PageSize = 2; break;
+            case "StartDate": request.StartDate = date.AddDays(1); break;
+            case "EndDate": request.EndDate = date; break;
+            case "StartOffset":
+                request.StartDate = new DateTimeOffset(date.DateTime, TimeSpan.FromHours(-12));
+                break;
+            case "EndOffset":
+                request.EndDate = new DateTimeOffset(date.AddDays(1).DateTime, TimeSpan.FromHours(1));
+                break;
+        }
+
+        var result = await _feature.GetHistoryAsync(request);
+
+        Assert.Equal(request.Icao, result.Icao);
+        Assert.Equal(request.Page, result.CurrentPage);
+        Assert.Equal(expectedTotal, result.TotalItems);
+        Assert.Equal(expectedCount, result.TafReports.Count);
+        Assert.Equal(expectedFirstReport, result.TafReports.First().RawTaf);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GetHistoryAsync_WithCacheFailure_ReturnsDatabaseHistory(bool readFails)
+    {
+        var cache = Substitute.For<IDistributedCache>();
+        cache.GetAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(readFails
+                ? Task.FromException<byte[]?>(new InvalidOperationException("Cache unavailable"))
+                : Task.FromResult<byte[]?>(null));
+        cache.SetAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<DistributedCacheEntryOptions>(),
+                Arg.Any<CancellationToken>())
+            .Returns(readFails
+                ? Task.CompletedTask
+                : Task.FromException(new InvalidOperationException("Cache unavailable")));
+        var feature = new GetTafHistoryFeature(
+            Substitute.For<ILogger<GetTafHistoryFeature>>(), Context, cache);
+        Context.Tafs.Add(CreateTaf("EHXX TAF", null));
+        await Context.SaveChangesAsync();
+
+        var result = await feature.GetHistoryAsync(new GetTafHistoryRequest
+        {
+            Icao = _testAirport.Icao, Page = 0
+        });
+
+        Assert.Equal("EHXX TAF", Assert.Single(result.TafReports).RawTaf);
     }
 
     private Taf CreateTaf(string rawTaf, DateTimeOffset? issuedAt)

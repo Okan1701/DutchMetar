@@ -23,6 +23,14 @@ The project uses the following tech stacks:
 * Angular 
 * Docker
 
+## Web feature caching
+
+Airport summaries, daily airport history, METAR history, and TAF history use distributed
+JSON caching with a one-minute absolute expiry. History entries are separated by
+normalized ICAO and date; paginated histories also include the page, page size, and
+date filters (including their UTC offsets). Cache failures are logged and requests
+fall back to the database.
+
 # How to self-host
 
 The project has its own official website. But it is also possible to self-host on your own servers.

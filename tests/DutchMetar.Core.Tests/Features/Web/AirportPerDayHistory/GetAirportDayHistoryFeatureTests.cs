@@ -2,11 +2,19 @@ using DutchMetar.Core.Domain.Entities;
 using DutchMetar.Core.Domain.Exceptions;
 using DutchMetar.Core.Features.Web.AirportPerDayHistory;
 using DutchMetar.Core.Features.Web.AirportPerDayHistory.Models;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using NSubstitute;
 
 namespace DutchMetar.Core.Tests.Features.Web.AirportPerDayHistory;
 
 public class GetAirportDayHistoryFeatureTests : TestsWithContext
 {
+    private readonly MemoryDistributedCache _cache = new(Options.Create(new MemoryDistributedCacheOptions()));
+
     [Fact]
     public async Task GetAirportDayHistoryAsync_WithLowercaseIcaoAndReportsInDateRange_ReturnsSortedHistory()
     {
@@ -24,7 +32,7 @@ public class GetAirportDayHistoryFeatureTests : TestsWithContext
         await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
 
-        var result = await new GetAirportDayHistoryFeature(Context).GetAirportDayHistoryAsync(
+        var result = await CreateFeature().GetAirportDayHistoryAsync(
             new GetAirportDayHistoryInput { Icao = "eham", Date = date });
 
         Assert.Equal("EHAM", result.Icao);
@@ -51,7 +59,7 @@ public class GetAirportDayHistoryFeatureTests : TestsWithContext
     [Fact]
     public async Task GetAirportDayHistoryAsync_WithUnknownIcao_ThrowsEntityNotFoundException()
     {
-        var feature = new GetAirportDayHistoryFeature(Context);
+        var feature = CreateFeature();
 
         await Assert.ThrowsAsync<EntityNotFoundException>(() => feature.GetAirportDayHistoryAsync(
             new GetAirportDayHistoryInput { Icao = "XXXX", Date = new DateOnly(2026, 10, 4) }));
@@ -63,7 +71,7 @@ public class GetAirportDayHistoryFeatureTests : TestsWithContext
         Context.Airports.Add(new Airport { Icao = "EHAM", Name = "Schiphol" });
         await Context.SaveChangesAsync();
 
-        var result = await new GetAirportDayHistoryFeature(Context).GetAirportDayHistoryAsync(
+        var result = await CreateFeature().GetAirportDayHistoryAsync(
             new GetAirportDayHistoryInput { Icao = "EHAM", Date = new DateOnly(2026, 10, 4) });
 
         Assert.True(result.IsMissingData);
@@ -80,7 +88,7 @@ public class GetAirportDayHistoryFeatureTests : TestsWithContext
             CreateMetar(airport, new DateTimeOffset(2026, 10, 4, 23, 45, 0, TimeSpan.Zero), "LAST", 16, 11, 10000, 12));
         await Context.SaveChangesAsync();
 
-        var result = await new GetAirportDayHistoryFeature(Context).GetAirportDayHistoryAsync(
+        var result = await CreateFeature().GetAirportDayHistoryAsync(
             new GetAirportDayHistoryInput { Icao = "EHAM", Date = new DateOnly(2026, 10, 4) });
 
         Assert.False(result.IsMissingData);
@@ -97,7 +105,7 @@ public class GetAirportDayHistoryFeatureTests : TestsWithContext
             CreateMetar(airport, new DateTimeOffset(2026, 10, 4, 23, 30, 0, TimeSpan.Zero), "LATEST", 16, 11, 10000, 12));
         await Context.SaveChangesAsync();
 
-        var result = await new GetAirportDayHistoryFeature(Context).GetAirportDayHistoryAsync(
+        var result = await CreateFeature().GetAirportDayHistoryAsync(
             new GetAirportDayHistoryInput { Icao = "EHAM", Date = new DateOnly(2026, 10, 4) });
 
         Assert.True(result.IsMissingData);
@@ -113,10 +121,103 @@ public class GetAirportDayHistoryFeatureTests : TestsWithContext
             CreateMetar(airport, new DateTimeOffset(2026, 10, 4, 23, 45, 0, TimeSpan.Zero), "LATEST", null, 11, 10000, 12));
         await Context.SaveChangesAsync();
 
-        var result = await new GetAirportDayHistoryFeature(Context).GetAirportDayHistoryAsync(
+        var result = await CreateFeature().GetAirportDayHistoryAsync(
             new GetAirportDayHistoryInput { Icao = "EHAM", Date = new DateOnly(2026, 10, 4) });
 
         Assert.True(result.IsMissingData);
+    }
+
+    [Fact]
+    public async Task GetAirportDayHistoryAsync_WithCachedHistory_ReturnsCachedDataForLowercaseIcao()
+    {
+        var airport = new Airport { Icao = "EHAM", Name = "Schiphol" };
+        var metar = CreateMetar(airport, new DateTimeOffset(2026, 10, 4, 23, 30, 0, TimeSpan.Zero),
+            "EHAM METAR", 15, 10, 10000, 10);
+        Context.Metars.Add(metar);
+        await Context.SaveChangesAsync();
+        var input = new GetAirportDayHistoryInput { Icao = "EHAM", Date = new DateOnly(2026, 10, 4) };
+        await CreateFeature().GetAirportDayHistoryAsync(input);
+
+        metar.TemperatureCelsius = 20;
+        await Context.SaveChangesAsync();
+        input.Icao = "eham";
+
+        var result = await CreateFeature().GetAirportDayHistoryAsync(input);
+
+        Assert.Equal("EHAM", result.Icao);
+        Assert.False(result.IsMissingData);
+        Assert.Equal(15, Assert.Single(result.History).TemperatureCelsius);
+    }
+
+    [Theory]
+    [InlineData("EHRD", 4, 16)]
+    [InlineData("EHAM", 5, 17)]
+    public async Task GetAirportDayHistoryAsync_WithDifferentAirportOrDate_ReturnsSeparateHistory(
+        string icao, int day, int expectedTemperature)
+    {
+        var schiphol = new Airport { Icao = "EHAM", Name = "Schiphol" };
+        var rotterdam = new Airport { Icao = "EHRD", Name = "Rotterdam" };
+        var date = new DateTimeOffset(2026, 10, 4, 12, 0, 0, TimeSpan.Zero);
+        Context.Metars.AddRange(
+            CreateMetar(schiphol, date, "EHAM METAR", 15),
+            CreateMetar(rotterdam, date, "EHRD METAR", 16),
+            CreateMetar(schiphol, date.AddDays(1), "EHAM NEXT DAY", 17));
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+        await CreateFeature().GetAirportDayHistoryAsync(
+            new GetAirportDayHistoryInput { Icao = "EHAM", Date = new DateOnly(2026, 10, 4) });
+        Context.ChangeTracker.Clear();
+
+        var result = await CreateFeature().GetAirportDayHistoryAsync(
+            new GetAirportDayHistoryInput { Icao = icao, Date = new DateOnly(2026, 10, day) });
+
+        Assert.Equal(icao, result.Icao);
+        Assert.Equal(expectedTemperature, Assert.Single(result.History).TemperatureCelsius);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GetAirportDayHistoryAsync_WithCacheFailure_ReturnsDatabaseHistory(bool readFails)
+    {
+        var cache = Substitute.For<IDistributedCache>();
+        cache.GetAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(readFails
+                ? Task.FromException<byte[]?>(new InvalidOperationException("Cache unavailable"))
+                : Task.FromResult<byte[]?>(null));
+        cache.SetAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<DistributedCacheEntryOptions>(),
+                Arg.Any<CancellationToken>())
+            .Returns(readFails
+                ? Task.CompletedTask
+                : Task.FromException(new InvalidOperationException("Cache unavailable")));
+
+        var airport = new Airport { Icao = "EHAM", Name = "Schiphol" };
+        Context.Airports.Add(airport);
+        Context.Metars.Add(CreateMetar(
+            airport,
+            new DateTimeOffset(2026, 10, 4, 12, 0, 0, TimeSpan.Zero),
+            "EHAM METAR",
+            temperature: 15,
+            dewpoint: 10,
+            visibility: 10000,
+            windSpeed: 10));
+        await Context.SaveChangesAsync();
+
+        var result = await CreateFeature(cache: cache, logger: Substitute.For<ILogger<GetAirportDayHistoryFeature>>())
+            .GetAirportDayHistoryAsync(new GetAirportDayHistoryInput { Icao = "EHAM", Date = new DateOnly(2026, 10, 4) });
+
+        Assert.Equal("EHAM", result.Icao);
+        Assert.Equal(15, Assert.Single(result.History).TemperatureCelsius);
+    }
+
+    private GetAirportDayHistoryFeature CreateFeature(
+        IDistributedCache? cache = null,
+        ILogger<GetAirportDayHistoryFeature>? logger = null)
+    {
+        cache ??= _cache;
+        logger ??= NullLogger<GetAirportDayHistoryFeature>.Instance;
+
+        return new GetAirportDayHistoryFeature(Context, logger, cache);
     }
 
     private static Metar CreateMetar(

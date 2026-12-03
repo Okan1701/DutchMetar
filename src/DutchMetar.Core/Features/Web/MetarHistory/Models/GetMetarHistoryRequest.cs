@@ -1,4 +1,6 @@
-﻿namespace DutchMetar.Core.Features.Web.MetarHistory;
+﻿using DutchMetar.Core.Features.Web.MetarHistory.Interfaces;
+
+namespace DutchMetar.Core.Features.Web.MetarHistory.Models;
 
 /// <summary>
 /// Request object for feature <see cref="IGetMetarHistoryFeature"/>.

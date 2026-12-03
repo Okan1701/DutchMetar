@@ -1,7 +1,12 @@
+using System.Globalization;
 using DutchMetar.Core.Domain.Entities;
 using DutchMetar.Core.Domain.Exceptions;
+using DutchMetar.Core.Features.Web.TafHistory.Interfaces;
+using DutchMetar.Core.Features.Web.TafHistory.Models;
+using DutchMetar.Core.Infrastructure.Cache;
 using DutchMetar.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
 
 namespace DutchMetar.Core.Features.Web.TafHistory;
@@ -12,11 +17,13 @@ public class GetTafHistoryFeature : IGetTafHistoryFeature
 
     private readonly DutchMetarContext _context;
     private readonly ILogger<GetTafHistoryFeature> _logger;
+    private readonly IDistributedCache _cache;
 
-    public GetTafHistoryFeature(ILogger<GetTafHistoryFeature> logger, DutchMetarContext context)
+    public GetTafHistoryFeature(ILogger<GetTafHistoryFeature> logger, DutchMetarContext context, IDistributedCache cache)
     {
         _logger = logger;
         _context = context;
+        _cache = cache;
     }
 
     public async Task<GetTafHistoryResult> GetHistoryAsync(
@@ -27,6 +34,15 @@ public class GetTafHistoryFeature : IGetTafHistoryFeature
         Validate(request);
 
         var normalizedIcao = request.Icao.ToUpperInvariant();
+        var pageSize = request.PageSize ?? DefaultPageSize;
+        var cacheKey = string.Format(CultureInfo.InvariantCulture, CacheConstants.TafHistoryCacheKey,
+            normalizedIcao, request.Page, pageSize, request.StartDate, request.EndDate);
+        var existingCache = await _cache.TryGetJsonAsync<GetTafHistoryResult>(cacheKey, _logger, cancellationToken);
+        if (existingCache != null)
+        {
+            return existingCache;
+        }
+
         var airport = await _context.Airports
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Icao == normalizedIcao, cancellationToken);
@@ -66,7 +82,6 @@ public class GetTafHistoryFeature : IGetTafHistoryFeature
             query = query.Where(x => x.IssuedAt <= endDate);
         }
 
-        var pageSize = request.PageSize ?? DefaultPageSize;
         var totalData = await query.CountAsync(cancellationToken);
         var tafData = await query
             .OrderByDescending(x => x.IssuedAt)
@@ -75,7 +90,7 @@ public class GetTafHistoryFeature : IGetTafHistoryFeature
             .Take(pageSize)
             .ToArrayAsync(cancellationToken);
 
-        return new GetTafHistoryResult
+        var result = new GetTafHistoryResult
         {
             Icao = airport.Icao,
             AirportName = airport.Name,
@@ -92,6 +107,9 @@ public class GetTafHistoryFeature : IGetTafHistoryFeature
                 })
             ]
         };
+
+        await _cache.TrySetJsonAsync(cacheKey, result, CacheConstants.DefaultCacheOptions, _logger, cancellationToken);
+        return result;
     }
 
     private static void Validate(GetTafHistoryRequest request)

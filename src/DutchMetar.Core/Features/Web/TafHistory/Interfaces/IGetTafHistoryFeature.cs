@@ -1,4 +1,6 @@
-namespace DutchMetar.Core.Features.Web.TafHistory;
+using DutchMetar.Core.Features.Web.TafHistory.Models;
+
+namespace DutchMetar.Core.Features.Web.TafHistory.Interfaces;
 
 public interface IGetTafHistoryFeature
 {

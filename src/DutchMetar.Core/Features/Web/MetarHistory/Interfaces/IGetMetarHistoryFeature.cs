@@ -1,4 +1,6 @@
-﻿namespace DutchMetar.Core.Features.Web.MetarHistory;
+﻿using DutchMetar.Core.Features.Web.MetarHistory.Models;
+
+namespace DutchMetar.Core.Features.Web.MetarHistory.Interfaces;
 
 /// <summary>
 /// Feature for retrieving historical list of METAR reports for a specific ICAO station.
