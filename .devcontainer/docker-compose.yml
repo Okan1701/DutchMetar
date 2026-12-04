@@ -1,6 +1,6 @@
 services:
   workspace:
-    image: mcr.microsoft.com/devcontainers/dotnet
+    image: mcr.microsoft.com/devcontainers/dotnet:10.0
     command: sleep infinity
     volumes:
       - ..:/workspaces/DutchMetar
