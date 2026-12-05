@@ -1,0 +1,43 @@
+<div>
+    <div class="label">
+        @if (validityWindow(); as window) {
+        General forecast between
+        <strong>{{ window.start | date: 'MM/dd HH:mm' : 'UTC' }}z</strong> to
+        <strong>{{ window.end | date: 'MM/dd HH:mm' : 'UTC' }}z</strong>
+        } @else {
+        General forecast
+        }
+    </div>
+    <div class="general-line">{{ generalForecastLine()?.rawText }}</div>
+</div>
+<br />
+<div class="taf-decoded-lines">
+    @for (forecast of changeForecastLines(); track $index) {
+    <div>
+        <div class="taf-decoded-line">
+            @if (forecast.probability) {
+                <span class="taf-probability">PROB{{ forecast.probability }}</span>
+            }
+            @if (forecast.trend) {
+                <span class="taf-trend">{{ forecast.trend }}</span>
+            }
+            @if (forecast.from && forecast.to) {
+                <span class="taf-window">{{ forecast.from | date: 'HH:mm' : 'UTC' }}z - {{ forecast.to | date: 'HH:mm' :
+                    'UTC' }}z</span>
+            }
+        </div>
+        <div class="taf-decoded-line">
+            @if (forecast.visibility) {
+                <span class="taf-visibility">Visibility {{ forecast.visibility }}m</span>
+            }
+            @if (forecast.ceilings) {
+                <span>
+                    @for (ceiling of forecast.ceilings; track $index) {
+                        <span class="taf-ceiling">{{ ceiling.type }} {{ ceiling.altitude }}ft </span>
+                    }
+                </span>
+            }
+        </div>
+    </div>
+    }
+</div>

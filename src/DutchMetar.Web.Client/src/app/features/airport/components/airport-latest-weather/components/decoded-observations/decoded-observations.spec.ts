@@ -91,13 +91,13 @@ describe('DecodedObservations', () => {
         await fixture.whenStable();
 
         expect(element.querySelector('app-decoded-metar')).toBeNull();
-        expect(element.textContent).toContain('Decoded TAF view is not implemented yet.');
+        expect(element.querySelector('app-decoded-taf')).not.toBeNull();
 
         buttons[0].click();
         fixture.detectChanges();
         await fixture.whenStable();
 
         expect(element.querySelector('app-decoded-metar')).not.toBeNull();
-        expect(element.textContent).not.toContain('Decoded TAF view is not implemented yet.');
+        expect(element.querySelector('app-decoded-taf')).toBeNull();
     });
 });
