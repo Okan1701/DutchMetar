@@ -12,7 +12,7 @@
         @if (selectedReport() === 'metar') {
             <app-decoded-metar [airportDetails]="airportDetails()" />
         } @else {
-            <p>Decoded TAF view is not implemented yet.</p>
+            <app-decoded-taf [airportDetails]="airportDetails()" />
         }
     </mat-card-content>
 </mat-card>
