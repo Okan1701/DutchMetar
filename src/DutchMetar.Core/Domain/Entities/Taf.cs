@@ -10,6 +10,14 @@ public class Taf : Entity
     public Airport? Airport { get; set; }
     
     public DateTimeOffset? IssuedAt { get; set; }
+
+    public DateTimeOffset? ValidFrom { get; set; }
+
+    public DateTimeOffset? ValidTo { get; set; }
+
+    public bool IsAmended { get; set; }
+
+    public bool IsCorrected { get; set; }
     
     [MaxLength(int.MaxValue)]
     public required string RawTaf { get; set; }
@@ -19,4 +27,6 @@ public class Taf : Entity
 
     [MaxLength(EntityConstants.DefaultMaxStringLength)]
     public string? SourceFileName { get; set; }
+
+    public ICollection<TafForecast> Forecasts { get; set; } = [];
 }

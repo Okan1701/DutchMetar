@@ -66,7 +66,7 @@ public class TafFileHandler : ITafFileHandler
         Domain.Entities.Taf tafEntity;
         try
         {
-            tafEntity = _tafFileParser.ParseRawTafToEntity(fileContent);
+            tafEntity = _tafFileParser.ParseRawTafToEntity(fileContent, fileMeta.FileName);
         }
         catch (TafParsingException ex)
         {

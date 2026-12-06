@@ -73,7 +73,7 @@ public class TafFileHandlerTests : TestsWithContext
         await _feature.HandleFileAsync(fileMeta, CancellationToken.None);
 
         Assert.Empty(Context.KnmiTafFiles);
-        _parser.DidNotReceive().ParseRawTafToEntity(Arg.Any<string>());
+        _parser.DidNotReceive().ParseRawTafToEntity(Arg.Any<string>(), Arg.Any<string>());
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public class TafFileHandlerTests : TestsWithContext
         var fileMeta = new KnmiFileMeta { FileName = "invalid.txt", CreatedOn = DateTimeOffset.UtcNow };
         _client.GetDatasetFileContentAsync("taf", fileMeta.FileName, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult("invalid TAF"));
-        _parser.ParseRawTafToEntity(Arg.Any<string>()).Returns(_ => throw new TafParsingException("invalid"));
+        _parser.ParseRawTafToEntity(Arg.Any<string>(), Arg.Any<string>()).Returns(_ => throw new TafParsingException("invalid"));
 
         await _feature.HandleFileAsync(fileMeta, CancellationToken.None);
 
@@ -107,11 +107,29 @@ public class TafFileHandlerTests : TestsWithContext
         };
         _client.GetDatasetFileContentAsync("taf", fileMeta.FileName, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult("valid TAF"));
-        _parser.ParseRawTafToEntity("valid TAF").Returns(new TafEntity
+        _parser.ParseRawTafToEntity("valid TAF", fileMeta.FileName).Returns(new TafEntity
         {
             Airport = new Airport { Icao = "eham" },
             RawTaf = "parsed TAF",
-            IssuedAt = fileMeta.CreatedOn
+            IssuedAt = fileMeta.CreatedOn,
+            Forecasts =
+            [
+                new TafForecast
+                {
+                    Sequence = 0,
+                    IsHeaderSegment = true,
+                    WindDirection = 200,
+                    WindSpeedKnots = 15,
+                    CloudLayers =
+                    [
+                        new TafForecastCloudLayer
+                        {
+                            Type = Domain.Enums.CeilingType.Broken,
+                            Height = 1500
+                        }
+                    ]
+                }
+            ]
         });
 
         await _feature.HandleFileAsync(fileMeta, CancellationToken.None);
@@ -123,12 +141,19 @@ public class TafFileHandlerTests : TestsWithContext
         Assert.Equal("parsed TAF", savedFile.ExtractedRawTaf);
         Assert.True(savedFile.IsFileProcessed);
 
-        var savedTaf = await Context.Tafs.Include(x => x.Airport).SingleAsync();
+        var savedTaf = await Context.Tafs
+            .Include(x => x.Airport)
+            .Include(x => x.Forecasts)
+            .ThenInclude(x => x.CloudLayers)
+            .SingleAsync();
         Assert.Equal("KNMI", savedTaf.Source);
         Assert.Equal(fileMeta.FileName, savedTaf.SourceFileName);
         Assert.Equal("parsed TAF", savedTaf.RawTaf);
         Assert.Equal(airport.Id, savedTaf.AirportId);
         Assert.Equal("EHAM", savedTaf.Airport!.Icao);
+        Assert.Single(savedTaf.Forecasts);
+        Assert.Equal(200, savedTaf.Forecasts.First().WindDirection);
+        Assert.Single(savedTaf.Forecasts.First().CloudLayers);
         Assert.Equal(1, await Context.Airports.CountAsync());
     }
 
@@ -138,7 +163,7 @@ public class TafFileHandlerTests : TestsWithContext
         var fileMeta = new KnmiFileMeta { FileName = "new-airport.txt", CreatedOn = DateTimeOffset.UtcNow };
         _client.GetDatasetFileContentAsync("taf", fileMeta.FileName, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult("valid TAF"));
-        _parser.ParseRawTafToEntity("valid TAF").Returns(new TafEntity
+        _parser.ParseRawTafToEntity("valid TAF", fileMeta.FileName).Returns(new TafEntity
         {
             Airport = new Airport { Icao = "EHXX", Name = "New airport" },
             RawTaf = "parsed TAF"

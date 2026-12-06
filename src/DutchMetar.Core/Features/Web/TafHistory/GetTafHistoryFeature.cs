@@ -103,7 +103,11 @@ public class GetTafHistoryFeature : IGetTafHistoryFeature
                 {
                     TafId = x.Id,
                     RawTaf = x.RawTaf,
-                    IssuedAt = x.IssuedAt
+                    IssuedAt = x.IssuedAt,
+                    ValidFrom = x.ValidFrom,
+                    ValidTo = x.ValidTo,
+                    IsAmended = x.IsAmended,
+                    IsCorrected = x.IsCorrected
                 })
             ]
         };
