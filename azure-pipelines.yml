@@ -7,7 +7,7 @@ parameters:
   - name: version
     displayName: Version
     type: string
-    default: 1.0.0
+    default: 1.0.1
   - name: channel
     displayName: Release Channel
     type: string
