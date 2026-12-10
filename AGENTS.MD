@@ -51,6 +51,7 @@ This repo contains the following docs which are useful for understanding the rep
 
 When writing unit tests, adhere to the following rules unless overriden in the user prompt:
 
+- Do not write tests for code in `DutchMetar.Tools.*` projects.
 - Always have a clear scope when generating unit tests. If the user did not provide a clear scope, ask for it if able.
 - Always write tests cases for observable behavior. Do not write tests for implementation details
 - Avoid testing builtin or external frameworks. Assume that they work
