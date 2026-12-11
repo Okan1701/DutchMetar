@@ -1,8 +1,9 @@
 using DutchMetar.Core.Domain.Enums;
+using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing;
 using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Exceptions;
-using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Parsers;
+using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Interfaces;
 
-namespace DutchMetar.Core.Tests.Features.DataWarehouse.Features.Metar.Processing.Parsers;
+namespace DutchMetar.Core.Tests.Features.DataWarehouse.Features.Metar.Processing;
 
 public partial class MetarXmlParserTests
 {

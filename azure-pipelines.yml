@@ -1,8 +1,11 @@
 name: ${{ parameters.version }}-${{ parameters.channel }}$(Build.BuildId)
 
 trigger:
-  - master
-  - develop
+  batch: true
+  branches:
+    include:
+      - master
+      - develop
 
 parameters:
   - name: version

@@ -1,4 +1,4 @@
-namespace DutchMetar.Core.Tests.Features.DataWarehouse.Features.Metar.Processing.Parsers;
+namespace DutchMetar.Core.Tests.Features.DataWarehouse.Features.Metar.Processing;
 
 public partial class MetarXmlParserTests
 {

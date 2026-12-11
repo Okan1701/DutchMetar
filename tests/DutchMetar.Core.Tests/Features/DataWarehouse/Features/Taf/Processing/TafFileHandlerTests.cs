@@ -1,6 +1,7 @@
 using DutchMetar.Core.Domain.Entities;
-using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Parsers;
-using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Handlers;
+using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing;
+using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Exceptions;
+using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Interfaces;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Clients.KnmiDataPlatform;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +9,7 @@ using Microsoft.Extensions.Logging;
 using NSubstitute;
 using TafEntity = DutchMetar.Core.Domain.Entities.Taf;
 
-namespace DutchMetar.Core.Tests.Features.DataWarehouse.Features.Taf.Processing.Handlers;
+namespace DutchMetar.Core.Tests.Features.DataWarehouse.Features.Taf.Processing;
 
 public class TafFileHandlerTests : TestsWithContext
 {
@@ -111,7 +112,25 @@ public class TafFileHandlerTests : TestsWithContext
         {
             Airport = new Airport { Icao = "eham" },
             RawTaf = "parsed TAF",
-            IssuedAt = fileMeta.CreatedOn
+            IssuedAt = fileMeta.CreatedOn,
+            Forecasts =
+            [
+                new TafForecast
+                {
+                    Sequence = 0,
+                    IsHeaderSegment = true,
+                    WindDirection = 200,
+                    WindSpeedKnots = 15,
+                    CloudLayers =
+                    [
+                        new TafForecastCloudLayer
+                        {
+                            Type = Domain.Enums.CeilingType.Broken,
+                            Height = 1500
+                        }
+                    ]
+                }
+            ]
         });
 
         await _feature.HandleFileAsync(fileMeta, CancellationToken.None);
@@ -123,12 +142,19 @@ public class TafFileHandlerTests : TestsWithContext
         Assert.Equal("parsed TAF", savedFile.ExtractedRawTaf);
         Assert.True(savedFile.IsFileProcessed);
 
-        var savedTaf = await Context.Tafs.Include(x => x.Airport).SingleAsync();
+        var savedTaf = await Context.Tafs
+            .Include(x => x.Airport)
+            .Include(x => x.Forecasts)
+            .ThenInclude(x => x.CloudLayers)
+            .SingleAsync();
         Assert.Equal("KNMI", savedTaf.Source);
         Assert.Equal(fileMeta.FileName, savedTaf.SourceFileName);
         Assert.Equal("parsed TAF", savedTaf.RawTaf);
         Assert.Equal(airport.Id, savedTaf.AirportId);
         Assert.Equal("EHAM", savedTaf.Airport!.Icao);
+        Assert.Single(savedTaf.Forecasts);
+        Assert.Equal(200, savedTaf.Forecasts.First().WindDirection);
+        Assert.Single(savedTaf.Forecasts.First().CloudLayers);
         Assert.Equal(1, await Context.Airports.CountAsync());
     }
 

@@ -1,6 +1,6 @@
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Repositories;
 
-namespace DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Handlers;
+namespace DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Interfaces;
 
 /// <summary>
 /// Shared handler for new KNMI files that needed to be processed

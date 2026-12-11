@@ -1,13 +1,14 @@
 using DutchMetar.Core.Domain.Constants;
 using DutchMetar.Core.Domain.Entities;
-using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Parsers;
+using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Exceptions;
+using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Interfaces;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Clients.KnmiDataPlatform;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Repositories;
 using DutchMetar.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
-namespace DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Handlers;
+namespace DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing;
 
 public class TafFileHandler : ITafFileHandler
 {

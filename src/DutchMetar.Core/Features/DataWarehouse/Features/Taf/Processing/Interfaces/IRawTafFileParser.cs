@@ -1,4 +1,4 @@
-﻿namespace DutchMetar.Core.Features.DataWarehouse.Features.Taf.Parsers;
+﻿namespace DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Interfaces;
 
 /// <summary>
 /// Parses raw KNMI TAF payloads into domain entities.

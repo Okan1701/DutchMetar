@@ -3,9 +3,9 @@ using System.Xml.Linq;
 using DutchMetar.Core.Domain.Entities;
 using DutchMetar.Core.Domain.Enums;
 using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Exceptions;
-using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Parsers;
+using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Interfaces;
 
-namespace DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Parsers;
+namespace DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing;
 
 public class MetarXmlParser : IMetarXmlParser
 {

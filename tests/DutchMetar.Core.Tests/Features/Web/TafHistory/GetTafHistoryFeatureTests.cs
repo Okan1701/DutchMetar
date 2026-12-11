@@ -46,7 +46,11 @@ public class GetTafHistoryFeatureTests : TestsWithContext
                 AirportId = _testAirport.Id,
                 Airport = _testAirport,
                 RawTaf = "NEWER",
-                IssuedAt = DateTimeOffset.UtcNow
+                IssuedAt = DateTimeOffset.UtcNow,
+                ValidFrom = DateTimeOffset.UtcNow.AddHours(1),
+                ValidTo = DateTimeOffset.UtcNow.AddHours(6),
+                IsAmended = true,
+                IsCorrected = false
             },
             new Taf
             {
@@ -70,6 +74,11 @@ public class GetTafHistoryFeatureTests : TestsWithContext
         Assert.Equal(2, result.MaxPages);
         Assert.Equal(3, result.TotalItems);
         Assert.Equal(new[] { "NEWER", "OLDER" }, result.TafReports.Select(x => x.RawTaf));
+        var latest = result.TafReports.First();
+        Assert.True(latest.IsAmended);
+        Assert.False(latest.IsCorrected);
+        Assert.NotNull(latest.ValidFrom);
+        Assert.NotNull(latest.ValidTo);
         Assert.Null((await _feature.GetHistoryAsync(new GetTafHistoryRequest
         {
             Icao = _testAirport.Icao,

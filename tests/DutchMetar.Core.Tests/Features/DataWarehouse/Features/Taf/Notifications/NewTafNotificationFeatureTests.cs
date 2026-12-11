@@ -1,7 +1,8 @@
 ﻿using DutchMetar.Core.Domain.Entities;
 using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Notifications;
-using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Parsers;
-using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Handlers;
+using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing;
+using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Exceptions;
+using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Interfaces;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Clients.KnmiDataPlatform;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Clients.KnmiNotifications.Contracts;
 using Microsoft.EntityFrameworkCore;
