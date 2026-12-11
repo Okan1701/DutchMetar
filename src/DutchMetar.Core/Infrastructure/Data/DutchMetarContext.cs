@@ -61,9 +61,6 @@ public class DutchMetarContext : DbContext
 
         builder.Entity<Taf>()
             .HasIndex(taf => new { taf.AirportId, taf.IssuedAt });
-
-        builder.Entity<TafForecast>()
-            .HasIndex(forecast => new { forecast.TafId, forecast.Sequence });
         
         // When deleting a Metar entity, it is safe to auto-delete related MetarCeiling entities
         builder.Entity<Metar>()

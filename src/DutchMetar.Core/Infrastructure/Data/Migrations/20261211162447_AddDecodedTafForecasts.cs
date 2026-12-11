@@ -117,9 +117,9 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
                 column: "TafForecastId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_TafForecasts_TafId_Sequence",
+                name: "IX_TafForecasts_TafId",
                 table: "TafForecasts",
-                columns: new[] { "TafId", "Sequence" });
+                column: "TafId");
         }
 
         /// <inheritdoc />

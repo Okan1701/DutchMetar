@@ -361,7 +361,7 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TafId", "Sequence");
+                    b.HasIndex("TafId");
 
                     b.ToTable("TafForecasts");
                 });

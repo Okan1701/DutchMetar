@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace DutchMetar.Core.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(DutchMetarContext))]
-    [Migration("20261210192745_AddDecodedTafForecasts")]
+    [Migration("20261211162447_AddDecodedTafForecasts")]
     partial class AddDecodedTafForecasts
     {
         /// <inheritdoc />
@@ -364,7 +364,7 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TafId", "Sequence");
+                    b.HasIndex("TafId");
 
                     b.ToTable("TafForecasts");
                 });
