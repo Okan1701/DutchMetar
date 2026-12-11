@@ -18,6 +18,8 @@ public class Taf : Entity
     public bool IsAmended { get; set; }
 
     public bool IsCorrected { get; set; }
+
+    public bool IsNil { get; set; }
     
     [MaxLength(int.MaxValue)]
     public required string RawTaf { get; set; }

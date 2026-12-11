@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace DutchMetar.Core.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(DutchMetarContext))]
-    [Migration("20261206111701_AddDecodedTafForecasts")]
+    [Migration("20261210192745_AddDecodedTafForecasts")]
     partial class AddDecodedTafForecasts
     {
         /// <inheritdoc />
@@ -268,6 +268,9 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsCorrected")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsNil")
                         .HasColumnType("bit");
 
                     b.Property<DateTimeOffset?>("IssuedAt")

@@ -1,6 +1,6 @@
 using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Exceptions;
 
-namespace DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Parsers;
+namespace DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Interfaces;
 
 public interface IMetarXmlParser
 {

@@ -1,4 +1,4 @@
-namespace DutchMetar.Core.Tests.Features.DataWarehouse.Features.Taf.Parsers;
+namespace DutchMetar.Core.Tests.Features.DataWarehouse.Features.Taf.Processing;
 
 public partial class RawTafFileParserTests
 {

@@ -1,14 +1,14 @@
 ﻿using DutchMetar.Core.Domain.Constants;
 using DutchMetar.Core.Domain.Entities;
 using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Exceptions;
-using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Parsers;
+using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Interfaces;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Clients.KnmiDataPlatform;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Repositories;
 using DutchMetar.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
-namespace DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Handlers;
+namespace DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing;
 
 public class MetarFileHandler : IMetarFileHandler
 {

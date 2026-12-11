@@ -1,11 +1,11 @@
 using DutchMetar.Core.Features.DataWarehouse.Features.Metar.DailySync;
 using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Notifications;
-using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Handlers;
-using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Parsers;
+using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing;
+using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Interfaces;
 using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Notifications;
 using DutchMetar.Core.Features.DataWarehouse.Features.Taf.DailySync;
-using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Parsers;
-using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Handlers;
+using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing;
+using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Interfaces;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Clients.KnmiDataPlatform;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Clients.KnmiNotifications;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Clients.Options;

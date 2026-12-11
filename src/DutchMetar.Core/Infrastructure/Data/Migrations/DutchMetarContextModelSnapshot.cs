@@ -267,6 +267,9 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
                     b.Property<bool>("IsCorrected")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsNil")
+                        .HasColumnType("bit");
+
                     b.Property<DateTimeOffset?>("IssuedAt")
                         .HasColumnType("datetimeoffset");
 

@@ -29,6 +29,13 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
                 nullable: false,
                 defaultValue: false);
 
+            migrationBuilder.AddColumn<bool>(
+                name: "IsNil",
+                table: "Tafs",
+                type: "bit",
+                nullable: false,
+                defaultValue: false);
+
             migrationBuilder.AddColumn<DateTimeOffset>(
                 name: "ValidFrom",
                 table: "Tafs",
@@ -134,6 +141,10 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
 
             migrationBuilder.DropColumn(
                 name: "IsCorrected",
+                table: "Tafs");
+
+            migrationBuilder.DropColumn(
+                name: "IsNil",
                 table: "Tafs");
 
             migrationBuilder.DropColumn(

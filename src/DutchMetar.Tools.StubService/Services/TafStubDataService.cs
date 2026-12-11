@@ -91,6 +91,7 @@ public class TafStubDataService : ITafStubDataService
             IssuedAt = issuedAt,
             IsAmended = isAmended,
             IsCorrected = isCorrected,
+            IsNil = isNil,
             Source = "STUB",
             SourceFileName = rng.NextDouble() < 0.7 ? $"stub_taf_{airport.Icao.ToLowerInvariant()}_{issuedAt:yyyyMMddHHmm}.txt" : null,
             RawTaf = string.Empty,
