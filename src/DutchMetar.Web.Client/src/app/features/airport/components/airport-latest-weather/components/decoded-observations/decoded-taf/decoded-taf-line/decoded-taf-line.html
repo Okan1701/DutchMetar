@@ -1,0 +1,61 @@
+<span class="line">
+    @if (taf().probabilityPercent != null || trend() !== undefined || taf().validFrom || taf().validTo) {
+        <span class="badges">
+            @if (taf().probabilityPercent != null) {
+                <span
+                    class="badge probability-badge"
+                    [class.probability-30]="taf().probabilityPercent === 30"
+                    [class.probability-40]="taf().probabilityPercent === 40">
+                    PROB {{ taf().probabilityPercent }}
+                </span>
+            }
+            <span class="badge trend-badge">
+                @if (trend(); as trendLabel) {
+                    {{ trendLabel }}
+                    @if (taf().validFrom || taf().validTo) {
+                        {{ ' ' }}
+                    }
+                }
+                @if (taf().validFrom) {
+                    {{ taf().validFrom | date: 'HH:mm' : 'UTC' }}
+                }
+                @if (taf().validFrom && taf().validTo) {
+                    {{ ' - ' }}
+                }
+                @if (taf().validTo) {
+                    {{ taf().validTo | date: 'HH:mm' : 'UTC' }}
+                }
+            </span>
+        </span>
+    }
+    @for (section of sections(); track section.type; let first = $first) {
+        @if (!first || taf().probabilityPercent != null || trend() !== undefined || taf().validFrom || taf().validTo) {
+            <span class="separator">{{ ' · ' }}</span>
+        }
+        <span class="section" [class.weather-tokens]="section.type === 'weather'">
+            @switch (section.type) {
+                @case ('wind') {
+                    {{ section.direction | heading }}° / {{ section.speed }} kt
+                }
+                @case ('visibility') {
+                    @if (section.meters > 9999) {
+                        Greater than 10km
+                    } @else {
+                        {{ section.meters | number }} m
+                    }
+                }
+                @case ('cloud') {
+                    {{ section.text }}
+                }
+                @case ('ceilings') {
+                    @for (ceiling of section.ceilings; track $index; let firstCeiling = $first) {
+                        @if (!firstCeiling) {<span>{{ '; ' }}</span>}<span>{{ ceiling.type | ceilingtype }} {{ ceiling.height | number }} ft</span>
+                    }
+                }
+                @case ('weather') {
+                    {{ section.tokens }}
+                }
+            }
+        </span>
+    }
+</span>

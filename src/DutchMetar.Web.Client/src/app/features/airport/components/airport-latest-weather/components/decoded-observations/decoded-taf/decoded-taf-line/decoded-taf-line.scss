@@ -1,0 +1,45 @@
+.line {
+    display: inline;
+}
+
+.badges {
+    display: inline-flex;
+    gap: 0.4em;
+    vertical-align: baseline;
+}
+
+.separator {
+    margin-inline: 0.15em;
+}
+
+.badge {
+    padding: 0 0.45em;
+    border-radius: 0.75em;
+    font-size: 0.85em;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.probability-badge {
+    background-color: var(--mat-sys-primary);
+    color: white;
+}
+
+.probability-30 {
+    background-color: #f9a825;
+    color: #1c1b1f;
+}
+
+.probability-40 {
+    background-color: #ef6c00;
+    color: #1c1b1f;
+}
+
+.trend-badge {
+    background-color: var(--mat-sys-surface-container-high);
+    color: var(--mat-sys-on-surface);
+}
+
+.weather-tokens {
+    color: gray;
+}
