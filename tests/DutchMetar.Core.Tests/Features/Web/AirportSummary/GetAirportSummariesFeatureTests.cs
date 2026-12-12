@@ -62,7 +62,42 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
             {
                 Airport = airport,
                 RawTaf = "LATEST TAF",
-                IssuedAt = latestIssuedAt
+                IssuedAt = latestIssuedAt,
+                ValidFrom = latestIssuedAt,
+                ValidTo = latestIssuedAt.AddHours(24),
+                IsAmended = true,
+                IsCorrected = false,
+                IsNil = false,
+                Forecasts =
+                [
+                    new TafForecast
+                    {
+                        Sequence = 2,
+                        ForecastType = TafForecastType.Tempo,
+                        ProbabilityPercent = 30,
+                        ValidFrom = latestIssuedAt.AddHours(6),
+                        ValidTo = latestIssuedAt.AddHours(9),
+                        VisibilityMeters = 3000,
+                        WeatherTokens = "RA"
+                    },
+                    new TafForecast
+                    {
+                        Sequence = 1,
+                        IsHeaderSegment = true,
+                        ForecastType = TafForecastType.None,
+                        ValidFrom = latestIssuedAt,
+                        ValidTo = latestIssuedAt.AddHours(24),
+                        WindDirection = 240,
+                        WindSpeedKnots = 12,
+                        WindSpeedGustsKnots = 22,
+                        VisibilityMeters = 9999,
+                        CloudLayers =
+                        [
+                            new TafForecastCloudLayer
+                                { Type = CeilingType.Broken, Height = 2500, IsCumulonimbus = true }
+                        ]
+                    }
+                ]
             });
         await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
@@ -95,6 +130,28 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
         Assert.NotNull(summary.LatestForecast);
         Assert.Equal("LATEST TAF", summary.LatestForecast.RawTaf);
         Assert.Equal(latestIssuedAt, summary.LatestForecast.IssuedAt);
+        Assert.Equal(latestIssuedAt, summary.LatestForecast.ValidFrom);
+        Assert.Equal(latestIssuedAt.AddHours(24), summary.LatestForecast.ValidTo);
+        Assert.True(summary.LatestForecast.IsAmended);
+        Assert.False(summary.LatestForecast.IsCorrected);
+        Assert.False(summary.LatestForecast.IsNil);
+
+        var forecasts = summary.LatestForecast.Forecasts.ToArray();
+        Assert.Equal(2, forecasts.Length);
+        Assert.True(forecasts[0].IsHeaderSegment);
+        Assert.Equal(TafForecastType.None, forecasts[0].ForecastType);
+        Assert.Equal(240, forecasts[0].WindDirection);
+        Assert.Equal(12, forecasts[0].WindSpeedKnots);
+        Assert.Equal(22, forecasts[0].WindSpeedGustsKnots);
+        Assert.Equal(9999, forecasts[0].VisibilityMeters);
+        var ceiling = Assert.Single(forecasts[0].Ceilings);
+        Assert.Equal(CeilingType.Broken, ceiling.Type);
+        Assert.Equal(2500, ceiling.Height);
+        Assert.True(ceiling.IsCumulonimbus);
+        Assert.Equal(TafForecastType.Tempo, forecasts[1].ForecastType);
+        Assert.Equal(30, forecasts[1].ProbabilityPercent);
+        Assert.Equal("RA", forecasts[1].WeatherTokens);
+        Assert.Empty(forecasts[1].Ceilings);
     }
 
     [Fact]

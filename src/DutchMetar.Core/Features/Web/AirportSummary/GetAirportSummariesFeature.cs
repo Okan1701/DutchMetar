@@ -53,6 +53,8 @@ public class GetAirportSummariesFeature : IGetAirportSummariesFeature
                 .OrderByDescending(t => t.IssuedAt)
                 .Take(1)
             )
+            .ThenInclude(x => x.Forecasts)
+            .ThenInclude(x => x.CloudLayers)
             .ToArrayAsync();
 
         var mappedAirports = allAirports.Select(airport =>
@@ -116,5 +118,33 @@ public class GetAirportSummariesFeature : IGetAirportSummariesFeature
     {
         RawTaf = taf.RawTaf,
         IssuedAt = taf.IssuedAt ?? DateTimeOffset.MinValue,
+        ValidFrom = taf.ValidFrom,
+        ValidTo = taf.ValidTo,
+        IsAmended = taf.IsAmended,
+        IsCorrected = taf.IsCorrected,
+        IsNil = taf.IsNil,
+        Forecasts = taf.Forecasts
+            .OrderBy(f => f.Sequence)
+            .Select(f => new AirportForecastDetail
+            {
+                IsHeaderSegment = f.IsHeaderSegment,
+                ForecastType = f.ForecastType,
+                ProbabilityPercent = f.ProbabilityPercent,
+                ValidFrom = f.ValidFrom,
+                ValidTo = f.ValidTo,
+                IsCavok = f.IsCavok,
+                NoCloudsDetected = f.NoCloudsDetected,
+                WindDirection = f.WindDirection,
+                WindSpeedKnots = f.WindSpeedKnots,
+                WindSpeedGustsKnots = f.WindSpeedGustsKnots,
+                VisibilityMeters = f.VisibilityMeters,
+                WeatherTokens = f.WeatherTokens,
+                Ceilings = f.CloudLayers.Select(c => new AirportForecastCeiling
+                {
+                    Type = c.Type,
+                    Height = c.Height,
+                    IsCumulonimbus = c.IsCumulonimbus
+                }).ToArray()
+            }).ToArray()
     };
 }
