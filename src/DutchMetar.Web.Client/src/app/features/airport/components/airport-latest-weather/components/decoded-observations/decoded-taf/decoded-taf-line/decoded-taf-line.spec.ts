@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Clipboard } from '@angular/cdk/clipboard';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { CeilingType } from '../../../../../../../../shared/enums/ceiling-type';
 import { TafForecastType } from '../../../../../../../../shared/enums/taf-forecast-type';
 import { AirportForecastDetail } from '../../../../../../../../shared/models/airport/airport-forecast-detail';
@@ -8,6 +10,8 @@ describe('DecodedTafLine', () => {
     let component: DecodedTafLine;
     let fixture: ComponentFixture<DecodedTafLine>;
     let element: HTMLElement;
+    let clipboard: { copy: ReturnType<typeof vi.fn> };
+    let snackBar: { open: ReturnType<typeof vi.fn> };
 
     const forecast: AirportForecastDetail = {
         isHeaderSegment: false,
@@ -28,8 +32,15 @@ describe('DecodedTafLine', () => {
     };
 
     beforeEach(async () => {
+        clipboard = { copy: vi.fn().mockReturnValue(true) };
+        snackBar = { open: vi.fn() };
+
         await TestBed.configureTestingModule({
             imports: [DecodedTafLine],
+            providers: [
+                { provide: Clipboard, useValue: clipboard },
+                { provide: MatSnackBar, useValue: snackBar },
+            ],
         }).compileComponents();
 
         fixture = TestBed.createComponent(DecodedTafLine);
@@ -41,6 +52,29 @@ describe('DecodedTafLine', () => {
 
     it('should create', () => {
         expect(component).toBeTruthy();
+    });
+
+    it('copies the visible line and confirms the action', () => {
+        element.querySelector<HTMLButtonElement>('.line')?.click();
+
+        expect(clipboard.copy).toHaveBeenCalledWith(
+            'PROB 30 TEMPO 12:30 - 16:45 · 240° / 15 kt · 8,000 m · BKN 2,000 ft; OVC 4,000 ft · -RA',
+        );
+        expect(snackBar.open).toHaveBeenCalledWith('Value copied to clipboard!', undefined, {
+            duration: 2000,
+        });
+    });
+
+    it('shows an error toast when copying fails', () => {
+        clipboard.copy.mockReturnValue(false);
+
+        element.querySelector<HTMLButtonElement>('.line')?.click();
+
+        expect(snackBar.open).toHaveBeenCalledWith(
+            'Could not copy to clipboard.',
+            undefined,
+            { duration: 2000 },
+        );
     });
 
     it('renders the forecast as one line with inline probability and trend badges', () => {

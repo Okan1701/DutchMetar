@@ -1,4 +1,9 @@
-<span class="line">
+<button
+    #lineElement
+    class="line"
+    type="button"
+    matRipple
+    (click)="copyToClipboard(lineElement)">
     @if (hasBadge()) {
         <span class="badges">
             @if (taf().probabilityPercent != null) {
@@ -62,4 +67,4 @@
         @if (hasBadge() || hasWind() || hasVisibility() || hasClouds()) {<span class="separator">{{ ' · ' }}</span>}
         <span class="weather-tokens">{{ taf().weatherTokens }}</span>
     }
-</span>
+</button>

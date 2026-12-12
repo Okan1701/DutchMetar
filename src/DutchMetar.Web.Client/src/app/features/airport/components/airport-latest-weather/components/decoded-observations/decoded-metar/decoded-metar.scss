@@ -57,13 +57,6 @@
     font-weight: 500;
 }
 
-.footer {
-    color: gray;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-}
-
 @media screen and (max-width: 786px) {
     .decoded-content-container {
         display: grid;

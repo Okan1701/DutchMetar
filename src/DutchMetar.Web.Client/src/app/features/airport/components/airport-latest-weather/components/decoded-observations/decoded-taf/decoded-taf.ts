@@ -3,9 +3,10 @@ import { AirportDetails } from '../../../../../../../shared/models/airport/airpo
 import { DatePipe, JsonPipe } from '@angular/common';
 import { AirportForecastDetail } from '../../../../../../../shared/models/airport/airport-forecast-detail';
 import { DecodedTafLine } from './decoded-taf-line/decoded-taf-line';
+import { MatIcon } from '@angular/material/icon';
 
 @Component({
-    imports: [DatePipe, JsonPipe, DecodedTafLine],
+    imports: [DatePipe, JsonPipe, DecodedTafLine, MatIcon],
     selector: 'app-decoded-taf',
     styleUrl: './decoded-taf.scss',
     templateUrl: './decoded-taf.html',
