@@ -4,7 +4,7 @@ import { AirportForecastCeiling } from './airport-forecast-ceiling';
 export type AirportForecastDetail = {
     isHeaderSegment: boolean;
     forecastType: TafForecastType;
-    probabilityPercent?: number;
+    probabilityPercent?: number | null;
     validFrom?: string;
     validTo?: string;
     isCavok: boolean;

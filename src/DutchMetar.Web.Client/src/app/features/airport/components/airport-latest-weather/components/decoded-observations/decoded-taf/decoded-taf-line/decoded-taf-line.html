@@ -1,5 +1,5 @@
 <span class="line">
-    @if (taf().probabilityPercent != null || trend() !== undefined || taf().validFrom || taf().validTo) {
+    @if (hasBadge()) {
         <span class="badges">
             @if (taf().probabilityPercent != null) {
                 <span
@@ -9,53 +9,57 @@
                     PROB {{ taf().probabilityPercent }}
                 </span>
             }
-            <span class="badge trend-badge">
-                @if (trend(); as trendLabel) {
-                    {{ trendLabel }}
-                    @if (taf().validFrom || taf().validTo) {
-                        {{ ' ' }}
+            @if (trend() !== undefined || taf().validFrom || taf().validTo) {
+                <span class="badge trend-badge">
+                    @if (trend(); as trendLabel) {
+                        {{ trendLabel }}
+                        @if (taf().validFrom || taf().validTo) {
+                            {{ ' ' }}
+                        }
                     }
-                }
-                @if (taf().validFrom) {
-                    {{ taf().validFrom | date: 'HH:mm' : 'UTC' }}
-                }
-                @if (taf().validFrom && taf().validTo) {
-                    {{ ' - ' }}
-                }
-                @if (taf().validTo) {
-                    {{ taf().validTo | date: 'HH:mm' : 'UTC' }}
-                }
-            </span>
-        </span>
-    }
-    @for (section of sections(); track section.type; let first = $first) {
-        @if (!first || taf().probabilityPercent != null || trend() !== undefined || taf().validFrom || taf().validTo) {
-            <span class="separator">{{ ' · ' }}</span>
-        }
-        <span class="section" [class.weather-tokens]="section.type === 'weather'">
-            @switch (section.type) {
-                @case ('wind') {
-                    {{ section.direction | heading }}° / {{ section.speed }} kt
-                }
-                @case ('visibility') {
-                    @if (section.meters > 9999) {
-                        Greater than 10km
-                    } @else {
-                        {{ section.meters | number }} m
+                    @if (taf().validFrom) {
+                        {{ taf().validFrom | date: 'HH:mm' : 'UTC' }}
                     }
-                }
-                @case ('cloud') {
-                    {{ section.text }}
-                }
-                @case ('ceilings') {
-                    @for (ceiling of section.ceilings; track $index; let firstCeiling = $first) {
-                        @if (!firstCeiling) {<span>{{ '; ' }}</span>}<span>{{ ceiling.type | ceilingtype }} {{ ceiling.height | number }} ft</span>
+                    @if (taf().validFrom && taf().validTo) {
+                        {{ ' - ' }}
                     }
-                }
-                @case ('weather') {
-                    {{ section.tokens }}
-                }
+                    @if (taf().validTo) {
+                        {{ taf().validTo | date: 'HH:mm' : 'UTC' }}
+                    }
+                </span>
             }
         </span>
+    }
+    @if (hasWind()) {
+        @if (hasBadge()) {<span class="separator">{{ ' · ' }}</span>}
+        <span>{{ taf().windDirection! | heading }}° / {{ taf().windSpeedKnots }} kt</span>
+    }
+    @if (hasVisibility()) {
+        @if (hasBadge() || hasWind()) {<span class="separator">{{ ' · ' }}</span>}
+        <span>
+            @if (taf().visibilityMeters! > 9999) {
+                Greater than 10km
+            } @else {
+                {{ taf().visibilityMeters | number }} m
+            }
+        </span>
+    }
+    @if (hasClouds()) {
+        @if (hasBadge() || hasWind() || hasVisibility()) {<span class="separator">{{ ' · ' }}</span>}
+        @if (taf().isCavok) {
+            <span>CAVOK</span>
+        } @else if (sortedCeilings().length > 0) {
+            <span>
+                @for (ceiling of sortedCeilings(); track $index; let firstCeiling = $first) {
+                    @if (!firstCeiling) {<span>{{ '; ' }}</span>}<span>{{ ceiling.type | ceilingtype }} {{ ceiling.height | number }} ft</span>
+                }
+            </span>
+        } @else {
+            <span>No clouds detected</span>
+        }
+    }
+    @if (hasWeather()) {
+        @if (hasBadge() || hasWind() || hasVisibility() || hasClouds()) {<span class="separator">{{ ' · ' }}</span>}
+        <span class="weather-tokens">{{ taf().weatherTokens }}</span>
     }
 </span>

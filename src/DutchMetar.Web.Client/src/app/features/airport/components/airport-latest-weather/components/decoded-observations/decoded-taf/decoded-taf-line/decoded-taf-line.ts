@@ -1,17 +1,9 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { TafForecastType } from '../../../../../../../../shared/enums/taf-forecast-type';
-import { AirportForecastCeiling } from '../../../../../../../../shared/models/airport/airport-forecast-ceiling';
 import { AirportForecastDetail } from '../../../../../../../../shared/models/airport/airport-forecast-detail';
 import { CeilingtypePipe } from '../../../../../../../../shared/pipes/ceilingtype-pipe';
 import { HeadingPipe } from '../../../../../../../../shared/pipes/heading-pipe';
-
-type TafLineSection =
-    | { type: 'wind'; direction: number; speed: number }
-    | { type: 'visibility'; meters: number }
-    | { type: 'cloud'; text: string }
-    | { type: 'ceilings'; ceilings: AirportForecastCeiling[] }
-    | { type: 'weather'; tokens: string };
 
 @Component({
     imports: [DatePipe, DecimalPipe, CeilingtypePipe, HeadingPipe],
@@ -35,37 +27,30 @@ export class DecodedTafLine {
         }
     });
 
-    protected sections = computed((): TafLineSection[] => {
-        let taf = this.taf();
-        let sections: TafLineSection[] = [];
+    protected hasBadge = computed(
+        () =>
+            this.taf().probabilityPercent != null ||
+            this.trend() !== undefined ||
+            this.taf().validFrom != null ||
+            this.taf().validTo != null,
+    );
 
-        if (taf.windDirection != null && taf.windSpeedKnots != null) {
-            sections.push({
-                type: 'wind',
-                direction: taf.windDirection,
-                speed: taf.windSpeedKnots,
-            });
-        }
+    protected hasWind = computed(
+        () => this.taf().windDirection != null && this.taf().windSpeedKnots != null,
+    );
 
-        if (taf.visibilityMeters != null) {
-            sections.push({ type: 'visibility', meters: taf.visibilityMeters });
-        }
+    protected hasVisibility = computed(() => this.taf().visibilityMeters != null);
 
-        if (taf.isCavok) {
-            sections.push({ type: 'cloud', text: 'CAVOK' });
-        } else if (taf.ceilings.length > 0) {
-            sections.push({
-                type: 'ceilings',
-                ceilings: [...taf.ceilings].sort((x, y) => x.type - y.type),
-            });
-        } else if (taf.noCloudsDetected) {
-            sections.push({ type: 'cloud', text: 'No clouds detected' });
-        }
+    protected sortedCeilings = computed(() =>
+        [...this.taf().ceilings].sort((x, y) => x.type - y.type),
+    );
 
-        if (taf.weatherTokens) {
-            sections.push({ type: 'weather', tokens: taf.weatherTokens });
-        }
+    protected hasClouds = computed(
+        () =>
+            this.taf().isCavok ||
+            this.sortedCeilings().length > 0 ||
+            this.taf().noCloudsDetected,
+    );
 
-        return sections;
-    });
+    protected hasWeather = computed(() => !!this.taf().weatherTokens);
 }
