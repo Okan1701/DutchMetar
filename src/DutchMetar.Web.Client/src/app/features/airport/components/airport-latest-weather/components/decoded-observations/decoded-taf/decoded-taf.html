@@ -1,0 +1,23 @@
+<div>
+    <div class="header">
+        General forecast from <strong>{{ airportDetails().latestForecast?.validFrom | date: "dd/MM HH:mm" : 'UTC' }}z</strong> to <strong>{{ airportDetails().latestForecast?.validTo | date: "dd/MM HH:mm" : 'UTC' }}z</strong>.
+    </div>
+    <div>
+        @if (forecastHeader) {
+            <app-decoded-taf-line [taf]="forecastHeader"></app-decoded-taf-line>
+        } @else {
+            <i>No initial forecast available</i>
+        }
+    </div>
+</div>
+@if (forecastChanges.length > 0) {
+    <br>
+    <div class="header">Forecast changes</div>
+    <div class="decoded-changes-container">
+        @for (forecastChange of forecastChanges; track $index) {
+            <div>
+                <app-decoded-taf-line [taf]="forecastChange"></app-decoded-taf-line>
+            </div>
+        }
+    </div>
+}
