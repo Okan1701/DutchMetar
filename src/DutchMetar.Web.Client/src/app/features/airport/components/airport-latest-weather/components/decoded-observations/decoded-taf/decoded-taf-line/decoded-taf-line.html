@@ -23,13 +23,13 @@
                         }
                     }
                     @if (taf().validFrom) {
-                        {{ taf().validFrom | date: 'HH:mm' : 'UTC' }}
+                        {{ taf().validFrom | date: 'HH:mm' : 'UTC' }}z
                     }
                     @if (taf().validFrom && taf().validTo) {
                         {{ ' - ' }}
                     }
                     @if (taf().validTo) {
-                        {{ taf().validTo | date: 'HH:mm' : 'UTC' }}
+                        {{ taf().validTo | date: 'HH:mm' : 'UTC' }}z
                     }
                 </span>
             }
