@@ -30,5 +30,7 @@ public class Taf : Entity
     [MaxLength(EntityConstants.DefaultMaxStringLength)]
     public string? SourceFileName { get; set; }
 
+    public bool IsReprocessingRequired { get; set; }
+
     public ICollection<TafForecast> Forecasts { get; set; } = [];
 }
