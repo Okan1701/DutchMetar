@@ -1,9 +1,11 @@
+using System.Diagnostics;
 using DutchMetar.Core.Domain.Entities;
 using DutchMetar.Core.Domain.Enums;
 using DutchMetar.Core.Features.DataWarehouse.Features.Taf.DataCheck;
 using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Exceptions;
 using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using TafEntity = DutchMetar.Core.Domain.Entities.Taf;
 
@@ -72,7 +74,7 @@ public class TafDataCheckFeatureTests : TestsWithContext
             Forecasts = [parsedForecast]
         });
 
-        var feature = new TafDataCheckFeature(Context, _parser);
+        var feature = new TafDataCheckFeature(Context, _parser, NullLogger<TafDataCheckFeature>.Instance);
         await feature.CheckTafEntitiesAsync();
 
         _parser.Received(1).ParseRawTafToEntity("original raw TAF");
@@ -110,6 +112,90 @@ public class TafDataCheckFeatureTests : TestsWithContext
     }
 
     [Fact]
+    public async Task CheckTafEntitiesAsync_MultipleBatches_ProcessesNewestFirstAndSavesEachBatch()
+    {
+        var issuedAt = new DateTimeOffset(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
+        var tafs = Enumerable.Range(0, 10001)
+            .Select(index => new TafEntity
+            {
+                RawTaf = $"TAF EHAM {index}",
+                IssuedAt = issuedAt.AddMinutes(index),
+                IsReprocessingRequired = true
+            })
+            .ToList();
+        Context.Tafs.AddRange(tafs);
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+
+        var processedCount = 0;
+        var betweenBatches = new Stopwatch();
+        _parser.ParseRawTafToEntity(Arg.Any<string>()).Returns(call =>
+        {
+            Assert.Equal(tafs[10000 - processedCount].RawTaf, call.Arg<string>());
+            if (processedCount == 10000)
+            {
+                Assert.True(betweenBatches.Elapsed >= TimeSpan.FromSeconds(1));
+                Assert.Equal(10000, Context.Tafs.AsNoTracking().Count(taf => !taf.IsReprocessingRequired));
+                Assert.Single(Context.ChangeTracker.Entries<TafEntity>());
+            }
+
+            processedCount++;
+            if (processedCount == 10000)
+            {
+                betweenBatches.Start();
+            }
+
+            return new TafEntity { RawTaf = call.Arg<string>() };
+        });
+
+        var feature = new TafDataCheckFeature(Context, _parser, NullLogger<TafDataCheckFeature>.Instance);
+        await feature.CheckTafEntitiesAsync();
+
+        Assert.Equal(10001, processedCount);
+        Assert.False(await Context.Tafs.AnyAsync(taf => taf.IsReprocessingRequired));
+        Assert.Empty(Context.ChangeTracker.Entries());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CheckTafEntitiesAsync_WhenCancelled_StopsProcessingAndKeepsUnsavedTafsFlagged(bool cancelBeforeStart)
+    {
+        Context.Tafs.AddRange(
+            new TafEntity { RawTaf = "TAF EHAM", IsReprocessingRequired = true },
+            new TafEntity { RawTaf = "TAF EHRD", IsReprocessingRequired = true });
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+        using var cancellation = new CancellationTokenSource();
+        if (cancelBeforeStart)
+        {
+            cancellation.Cancel();
+        }
+
+        _parser.ParseRawTafToEntity(Arg.Any<string>()).Returns(call =>
+        {
+            cancellation.Cancel();
+            return new TafEntity { RawTaf = call.Arg<string>() };
+        });
+
+        var feature = new TafDataCheckFeature(Context, _parser, NullLogger<TafDataCheckFeature>.Instance);
+
+        if (cancelBeforeStart)
+        {
+            await feature.CheckTafEntitiesAsync(cancellation.Token);
+        }
+        else
+        {
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => feature.CheckTafEntitiesAsync(cancellation.Token));
+        }
+
+        _parser.Received(cancelBeforeStart ? 0 : 1).ParseRawTafToEntity(Arg.Any<string>());
+        Context.ChangeTracker.Clear();
+        Assert.All(await Context.Tafs.ToListAsync(), taf => Assert.True(taf.IsReprocessingRequired));
+    }
+
+    [Fact]
     public async Task CheckTafEntitiesAsync_WhenParsingFails_PropagatesErrorAndKeepsTafFlagged()
     {
         var taf = new TafEntity { RawTaf = "invalid raw TAF", IsReprocessingRequired = true };
@@ -118,7 +204,7 @@ public class TafDataCheckFeatureTests : TestsWithContext
         _parser.ParseRawTafToEntity("invalid raw TAF")
             .Returns(_ => throw new TafParsingException("invalid TAF"));
 
-        var feature = new TafDataCheckFeature(Context, _parser);
+        var feature = new TafDataCheckFeature(Context, _parser, NullLogger<TafDataCheckFeature>.Instance);
 
         await Assert.ThrowsAsync<TafParsingException>(() => feature.CheckTafEntitiesAsync());
 

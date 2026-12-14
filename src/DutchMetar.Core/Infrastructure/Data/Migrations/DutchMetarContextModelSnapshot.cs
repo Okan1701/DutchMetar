@@ -17,7 +17,7 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -268,6 +268,9 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsNil")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsReprocessingRequired")
                         .HasColumnType("bit");
 
                     b.Property<DateTimeOffset?>("IssuedAt")
