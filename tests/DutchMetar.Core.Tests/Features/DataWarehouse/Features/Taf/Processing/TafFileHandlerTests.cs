@@ -74,7 +74,7 @@ public class TafFileHandlerTests : TestsWithContext
         await _feature.HandleFileAsync(fileMeta, CancellationToken.None);
 
         Assert.Empty(Context.KnmiTafFiles);
-        _parser.DidNotReceive().ParseRawTafToEntity(Arg.Any<string>());
+        _parser.DidNotReceive().ParseRawTafToEntity(Arg.Any<string>(), Arg.Any<DateTimeOffset>());
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class TafFileHandlerTests : TestsWithContext
         var fileMeta = new KnmiFileMeta { FileName = "invalid.txt", CreatedOn = DateTimeOffset.UtcNow };
         _client.GetDatasetFileContentAsync("taf", fileMeta.FileName, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult("invalid TAF"));
-        _parser.ParseRawTafToEntity(Arg.Any<string>()).Returns(_ => throw new TafParsingException("invalid"));
+        _parser.ParseRawTafToEntity(Arg.Any<string>(), Arg.Any<DateTimeOffset>()).Returns(_ => throw new TafParsingException("invalid"));
 
         await _feature.HandleFileAsync(fileMeta, CancellationToken.None);
 
@@ -108,7 +108,7 @@ public class TafFileHandlerTests : TestsWithContext
         };
         _client.GetDatasetFileContentAsync("taf", fileMeta.FileName, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult("valid TAF"));
-        _parser.ParseRawTafToEntity("valid TAF").Returns(new TafEntity
+        _parser.ParseRawTafToEntity("valid TAF", fileMeta.CreatedOn).Returns(new TafEntity
         {
             Airport = new Airport { Icao = "eham" },
             RawTaf = "parsed TAF",
@@ -164,7 +164,7 @@ public class TafFileHandlerTests : TestsWithContext
         var fileMeta = new KnmiFileMeta { FileName = "new-airport.txt", CreatedOn = DateTimeOffset.UtcNow };
         _client.GetDatasetFileContentAsync("taf", fileMeta.FileName, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult("valid TAF"));
-        _parser.ParseRawTafToEntity("valid TAF").Returns(new TafEntity
+        _parser.ParseRawTafToEntity("valid TAF", fileMeta.CreatedOn).Returns(new TafEntity
         {
             Airport = new Airport { Icao = "EHXX", Name = "New airport" },
             RawTaf = "parsed TAF"

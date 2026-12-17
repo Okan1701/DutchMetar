@@ -7,20 +7,21 @@ namespace DutchMetar.Core.Tests.Features.DataWarehouse.Features.Taf.Processing;
 public partial class RawTafFileParserTests
 {
     private readonly IRawTafFileParser _parser = new RawTafFileParser();
+    private static readonly DateTimeOffset ReferenceDate = new(2025, 3, 15, 5, 0, 0, TimeSpan.Zero);
 
     [Fact]
     public void ParseRawTafToEntity_WithEhrdPayload_MapsAllFieldsCorrectly()
     {
-        var result = _parser.ParseRawTafToEntity(EhrdTafPayload);
+        var result = _parser.ParseRawTafToEntity(EhrdTafPayload, ReferenceDate);
 
         Assert.NotNull(result.Airport);
         Assert.Equal("EHRD", result.Airport!.Icao);
         Assert.Equal(0, result.AirportId);
-        Assert.Equal(new DateTimeOffset(DateTimeOffset.UtcNow.Year, DateTimeOffset.UtcNow.Month, 15, 4, 58, 0, TimeSpan.Zero), result.IssuedAt);
+        Assert.Equal(new DateTimeOffset(2025, 3, 15, 4, 58, 0, TimeSpan.Zero), result.IssuedAt);
         Assert.False(result.IsAmended);
         Assert.False(result.IsCorrected);
-        Assert.Equal(new DateTimeOffset(DateTimeOffset.UtcNow.Year, DateTimeOffset.UtcNow.Month, 15, 6, 0, 0, TimeSpan.Zero), result.ValidFrom);
-        Assert.Equal(new DateTimeOffset(DateTimeOffset.UtcNow.Year, DateTimeOffset.UtcNow.Month, 16, 12, 0, 0, TimeSpan.Zero), result.ValidTo);
+        Assert.Equal(new DateTimeOffset(2025, 3, 15, 6, 0, 0, TimeSpan.Zero), result.ValidFrom);
+        Assert.Equal(new DateTimeOffset(2025, 3, 16, 12, 0, 0, TimeSpan.Zero), result.ValidTo);
         Assert.Equal(
             "TAF EHRD 150458Z 1506/1612 03006KT CAVOK PROB30 TEMPO 1506/1511 -SHRA FEW080CB BECMG 1512/1514 02012KT BECMG 1519/1521 02006KT=",
             result.RawTaf);
@@ -43,7 +44,7 @@ public partial class RawTafFileParserTests
     [Fact]
     public void ParseRawTafToEntity_WithFromGroup_HasNoValidTo()
     {
-        var result = _parser.ParseRawTafToEntity("TAF EHAM 101100Z 1012/1112 24010KT 9999 SCT030 FM101800 20008KT 9999 BKN020=");
+        var result = _parser.ParseRawTafToEntity("TAF EHAM 101100Z 1012/1112 24010KT 9999 SCT030 FM101800 20008KT 9999 BKN020=", ReferenceDate);
 
         var fromGroup = result.Forecasts.Single(x => x.ForecastType == Domain.Enums.TafForecastType.From);
         Assert.NotNull(fromGroup.ValidFrom);
@@ -53,7 +54,7 @@ public partial class RawTafFileParserTests
     [Fact]
     public void ParseRawTafToEntity_WithVerticalVisibility_MapsToOtherCeilingType()
     {
-        var result = _parser.ParseRawTafToEntity("TAF EHAM 101100Z 1012/1112 00000KT 0300 FG VV002=");
+        var result = _parser.ParseRawTafToEntity("TAF EHAM 101100Z 1012/1112 00000KT 0300 FG VV002=", ReferenceDate);
 
         var header = result.Forecasts.Single();
         var layer = Assert.Single(header.CloudLayers);
@@ -68,7 +69,7 @@ public partial class RawTafFileParserTests
     [InlineData("24010KT", 240, 10)]
     public void ParseRawTafToEntity_WithWind_MapsDirectionAndSpeed(string windToken, int? expectedDirection, int expectedSpeed)
     {
-        var result = _parser.ParseRawTafToEntity($"TAF EHAM 101100Z 1012/1112 {windToken} 9999 SCT030=");
+        var result = _parser.ParseRawTafToEntity($"TAF EHAM 101100Z 1012/1112 {windToken}         9999 SCT030=", ReferenceDate);
 
         var header = result.Forecasts.Single();
         Assert.Equal(expectedDirection, header.WindDirection);
@@ -78,7 +79,7 @@ public partial class RawTafFileParserTests
     [Fact]
     public void ParseRawTafToEntity_WithMultipleSpaces_NormalizesRawTaf()
     {
-        var result = _parser.ParseRawTafToEntity("TAF EHAM 101100Z    1012/1112   24010KT    9999   SCT030=");
+        var result = _parser.ParseRawTafToEntity("TAF EHAM 101100Z    1012/1112   24010KT    9999   SCT030=", ReferenceDate);
 
         Assert.Equal("TAF EHAM 101100Z 1012/1112 24010KT 9999 SCT030=", result.RawTaf);
     }
@@ -89,7 +90,7 @@ public partial class RawTafFileParserTests
     [InlineData("TAF COR EHGG 101100Z NIL=", false, true)]
     public void ParseRawTafToEntity_WithNilPayload_SetsIsNil(string rawTaf, bool isAmended, bool isCorrected)
     {
-        var result = _parser.ParseRawTafToEntity(rawTaf);
+        var result = _parser.        ParseRawTafToEntity(rawTaf, ReferenceDate);
 
         Assert.True(result.IsNil);
         Assert.Equal(isAmended, result.IsAmended);
@@ -101,12 +102,12 @@ public partial class RawTafFileParserTests
     [Fact]
     public void ParseRawTafToEntity_WithTncbPayload_MapsAllFieldsCorrectly()
     {
-        var result = _parser.ParseRawTafToEntity(TncbTafPayload);
+        var result = _parser.        ParseRawTafToEntity(TncbTafPayload, ReferenceDate);
 
         Assert.NotNull(result.Airport);
         Assert.Equal("TNCB", result.Airport!.Icao);
         Assert.Equal(0, result.AirportId);
-        Assert.Equal(new DateTimeOffset(DateTimeOffset.UtcNow.Year, DateTimeOffset.UtcNow.Month, 15, 4, 58, 0, TimeSpan.Zero), result.IssuedAt);
+                Assert.Equal(new DateTimeOffset(2025, 3, 15, 4, 58, 0, TimeSpan.Zero), result.IssuedAt);
         Assert.Equal(
             "TAF TNCB 150458Z 1506/1612 08012KT 9999 FEW018 PROB30 TEMPO 1512/1522 6000 SHRA SCT016CB PROB40 TEMPO 1606/1612 4000 SHRA SCT016CB=",
             result.RawTaf);
@@ -125,12 +126,12 @@ public partial class RawTafFileParserTests
     [Fact]
     public void ParseRawTafToEntity_WithEhggPayload_MapsAllFieldsCorrectly()
     {
-        var result = _parser.ParseRawTafToEntity(EhggTafPayload);
+        var result = _parser.        ParseRawTafToEntity(EhggTafPayload, ReferenceDate);
 
         Assert.NotNull(result.Airport);
         Assert.Equal("EHGG", result.Airport!.Icao);
         Assert.Equal(0, result.AirportId);
-        Assert.Equal(new DateTimeOffset(DateTimeOffset.UtcNow.Year, DateTimeOffset.UtcNow.Month, 15, 7, 39, 0, TimeSpan.Zero), result.IssuedAt);
+                Assert.Equal(new DateTimeOffset(2025, 3, 15, 7, 39, 0, TimeSpan.Zero), result.IssuedAt);
         Assert.True(result.IsAmended);
         Assert.False(result.IsCorrected);
         Assert.Equal(
@@ -139,9 +140,9 @@ public partial class RawTafFileParserTests
     }
 
     [Fact]
-    public void ParseRawTafToEntity_WithUnparseableIssueTimeAndNoFileDate_LeavesIssuedAtNull()
+    public void ParseRawTafToEntity_WithUnparseableIssueTime_LeavesIssuedAtNull()
     {
-        var result = _parser.ParseRawTafToEntity(InvalidIssuedAtTafPayload);
+        var result = _parser.ParseRawTafToEntity(InvalidIssuedAtTafPayload, ReferenceDate);
 
         Assert.NotNull(result.Airport);
         Assert.Equal("EHRD", result.Airport!.Icao);
@@ -150,11 +151,27 @@ public partial class RawTafFileParserTests
     }
 
     [Fact]
-    public void ParseRawTafToEntity_WithUnparseableIssueTimeAndFileName_KeepsIssuedAtNull()
+    public void ParseRawTafToEntity_WithOldReferenceDate_UsesReferenceMonthAndYear()
     {
-        var result = _parser.ParseRawTafToEntity(InvalidIssuedAtTafPayload);
+        var result = _parser.ParseRawTafToEntity(
+            "TAF EHAM 312300Z 0100/0206 24010KT 9999 SCT030=",
+            new DateTimeOffset(2024, 12, 31, 23, 30, 0, TimeSpan.Zero));
 
-        Assert.Null(result.IssuedAt);
+        Assert.Equal(new DateTimeOffset(2024, 12, 31, 23, 0, 0, TimeSpan.Zero), result.IssuedAt);
+        Assert.Equal(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero), result.ValidFrom);
+        Assert.Equal(new DateTimeOffset(2025, 1, 2, 6, 0, 0, TimeSpan.Zero), result.ValidTo);
+    }
+
+    [Fact]
+    public void ParseRawTafToEntity_WithPreviousMonthIssueDayBeyondReferenceMonthLength_UsesPreviousMonth()
+    {
+        var result = _parser.ParseRawTafToEntity(
+            "TAF EHAM 312300Z 0100/0206 24010KT 9999 SCT030=",
+            new DateTimeOffset(2025, 2, 1, 0, 10, 0, TimeSpan.Zero));
+
+        Assert.Equal(new DateTimeOffset(2025, 1, 31, 23, 0, 0, TimeSpan.Zero), result.IssuedAt);
+        Assert.Equal(new DateTimeOffset(2025, 2, 1, 0, 0, 0, TimeSpan.Zero), result.ValidFrom);
+        Assert.Equal(new DateTimeOffset(2025, 2, 2, 6, 0, 0, TimeSpan.Zero), result.ValidTo);
     }
 
     [Theory]
@@ -174,7 +191,7 @@ public partial class RawTafFileParserTests
         bool expectedHasProb30,
         bool expectedHasProb40)
     {
-        var result = _parser.ParseRawTafToEntity(rawTaf);
+        var result = _parser.ParseRawTafToEntity(rawTaf, ReferenceDate);
 
         Assert.NotNull(result.Airport);
         Assert.Equal(expectedIcao, result.Airport!.Icao);
@@ -212,18 +229,18 @@ public partial class RawTafFileParserTests
     [Fact]
     public void ParseRawTafToEntity_WithNullInput_ThrowsTafParsingException()
     {
-        Assert.Throws<TafParsingException>(() => _parser.ParseRawTafToEntity(null!));
+        Assert.Throws<TafParsingException>(() => _parser.ParseRawTafToEntity(null!, ReferenceDate));
     }
 
     [Fact]
     public void ParseRawTafToEntity_WithEmptyInput_ThrowsTafParsingException()
     {
-        Assert.Throws<TafParsingException>(() => _parser.ParseRawTafToEntity(string.Empty));
+        Assert.Throws<TafParsingException>(() => _parser.ParseRawTafToEntity(string.Empty, ReferenceDate));
     }
 
     [Fact]
     public void ParseRawTafToEntity_WithMissingTafKeyword_ThrowsTafParsingException()
     {
-        Assert.Throws<TafParsingException>(() => _parser.ParseRawTafToEntity("ZCZC\nFT150500 EHRD"));
+        Assert.Throws<TafParsingException>(() => _parser.ParseRawTafToEntity("ZCZC\nFT150500         EHRD", ReferenceDate));
     }
 }
