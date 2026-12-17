@@ -87,7 +87,7 @@ public class NewTafNotificationFeatureTests : TestsWithContext
         _apiClient
             .GetDatasetFileContentAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(EhggTafPayload);
-        _tafParser.ParseRawTafToEntity(Arg.Any<string>()).Returns(new Domain.Entities.Taf
+        _tafParser.ParseRawTafToEntity(Arg.Any<string>(), Arg.Any<DateTimeOffset>()).Returns(new Domain.Entities.Taf
         {
             RawTaf = "TAF AMD EHGG 150739Z 1507/1612 33004KT 9999 BKN007\n    TEMPO 1507/1512 7000 SHRA FEW090CB\n    BECMG 1509/1512 02010KT CAVOK\n    BECMG 1521/1524 34003KT=",
             IssuedAt = DateTimeOffset.Now,
@@ -121,7 +121,7 @@ public class NewTafNotificationFeatureTests : TestsWithContext
             .GetDatasetFileContentAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(EhggTafPayload);
         _tafParser
-            .ParseRawTafToEntity(Arg.Any<string>())
+            .ParseRawTafToEntity(Arg.Any<string>(), Arg.Any<DateTimeOffset>())
             .Returns(_ => new Domain.Entities.Taf
             {
                 RawTaf = "TAF AMD EHGG 150739Z 1507/1612 33004KT 9999 BKN007",
@@ -171,7 +171,7 @@ public class NewTafNotificationFeatureTests : TestsWithContext
         _apiClient
             .GetDatasetFileContentAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(EhggTafPayload);
-        _tafParser.ParseRawTafToEntity(Arg.Any<string>()).Returns(new Domain.Entities.Taf
+        _tafParser.ParseRawTafToEntity(Arg.Any<string>(), Arg.Any<DateTimeOffset>()).Returns(new Domain.Entities.Taf
         {
             RawTaf = "TAF AMD EHGG 150739Z 1507/1612 33004KT 9999 BKN007",
             IssuedAt = DateTimeOffset.Now,
@@ -248,7 +248,7 @@ public class NewTafNotificationFeatureTests : TestsWithContext
             .GetDatasetFileContentAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(EhggTafPayload);
         _tafParser
-            .ParseRawTafToEntity(Arg.Any<string>())
+            .ParseRawTafToEntity(Arg.Any<string>(), Arg.Any<DateTimeOffset>())
             .Returns(x => throw new TafParsingException("invalid"));
 
         await _feature.HandleNotificationAsync(fileEvent, CancellationToken.None);

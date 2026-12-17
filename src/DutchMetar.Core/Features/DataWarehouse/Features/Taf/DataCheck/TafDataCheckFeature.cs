@@ -45,7 +45,7 @@ public class TafDataCheckFeature : ITafDataCheckFeature
             {
                 _logger.LogTrace("TAF Data check: handling entity ID = {Id}", taf.Id);
                 cancellationToken.ThrowIfCancellationRequested();
-                var parsedTaf = _tafFileParser.ParseRawTafToEntity(taf.RawTaf);
+                var parsedTaf = _tafFileParser.ParseRawTafToEntity(taf.RawTaf, taf.CreatedAt);
 
                 taf.IssuedAt = parsedTaf.IssuedAt;
                 taf.ValidFrom = parsedTaf.ValidFrom;

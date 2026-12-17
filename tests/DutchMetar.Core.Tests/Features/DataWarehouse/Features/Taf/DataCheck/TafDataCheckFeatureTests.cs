@@ -63,7 +63,7 @@ public class TafDataCheckFeatureTests : TestsWithContext
             WeatherTokens = "SHRA",
             CloudLayers = [new TafForecastCloudLayer { Type = CeilingType.Overcast, Height = 3000 }]
         };
-        _parser.ParseRawTafToEntity("original raw TAF").Returns(new TafEntity
+        _parser.ParseRawTafToEntity("original raw TAF", taf.CreatedAt).Returns(new TafEntity
         {
             RawTaf = "normalized raw TAF",
             IssuedAt = newIssuedAt,
@@ -77,8 +77,8 @@ public class TafDataCheckFeatureTests : TestsWithContext
         var feature = new TafDataCheckFeature(Context, _parser, NullLogger<TafDataCheckFeature>.Instance);
         await feature.CheckTafEntitiesAsync();
 
-        _parser.Received(1).ParseRawTafToEntity("original raw TAF");
-        _parser.DidNotReceive().ParseRawTafToEntity("untouched raw TAF");
+        _parser.Received(1).ParseRawTafToEntity("original raw TAF", taf.CreatedAt);
+        _parser.DidNotReceive().ParseRawTafToEntity("untouched raw TAF", Arg.Any<DateTimeOffset>());
 
         Context.ChangeTracker.Clear();
         var updatedTaf = await Context.Tafs
@@ -129,7 +129,7 @@ public class TafDataCheckFeatureTests : TestsWithContext
 
         var processedCount = 0;
         var betweenBatches = new Stopwatch();
-        _parser.ParseRawTafToEntity(Arg.Any<string>()).Returns(call =>
+        _parser.ParseRawTafToEntity(Arg.Any<string>(), Arg.Any<DateTimeOffset>()).Returns(call =>
         {
             Assert.Equal(tafs[10000 - processedCount].RawTaf, call.Arg<string>());
             if (processedCount == 10000)
@@ -172,7 +172,7 @@ public class TafDataCheckFeatureTests : TestsWithContext
             cancellation.Cancel();
         }
 
-        _parser.ParseRawTafToEntity(Arg.Any<string>()).Returns(call =>
+        _parser.ParseRawTafToEntity(Arg.Any<string>(), Arg.Any<DateTimeOffset>()).Returns(call =>
         {
             cancellation.Cancel();
             return new TafEntity { RawTaf = call.Arg<string>() };
@@ -190,7 +190,7 @@ public class TafDataCheckFeatureTests : TestsWithContext
                 () => feature.CheckTafEntitiesAsync(cancellation.Token));
         }
 
-        _parser.Received(cancelBeforeStart ? 0 : 1).ParseRawTafToEntity(Arg.Any<string>());
+        _parser.Received(cancelBeforeStart ? 0 : 1).ParseRawTafToEntity(Arg.Any<string>(), Arg.Any<DateTimeOffset>());
         Context.ChangeTracker.Clear();
         Assert.All(await Context.Tafs.ToListAsync(), taf => Assert.True(taf.IsReprocessingRequired));
     }
@@ -201,7 +201,7 @@ public class TafDataCheckFeatureTests : TestsWithContext
         var taf = new TafEntity { RawTaf = "invalid raw TAF", IsReprocessingRequired = true };
         Context.Tafs.Add(taf);
         await Context.SaveChangesAsync();
-        _parser.ParseRawTafToEntity("invalid raw TAF")
+        _parser.ParseRawTafToEntity("invalid raw TAF", Arg.Any<DateTimeOffset>())
             .Returns(_ => throw new TafParsingException("invalid TAF"));
 
         var feature = new TafDataCheckFeature(Context, _parser, NullLogger<TafDataCheckFeature>.Instance);
@@ -209,6 +209,6 @@ public class TafDataCheckFeatureTests : TestsWithContext
         await Assert.ThrowsAsync<TafParsingException>(() => feature.CheckTafEntitiesAsync());
 
         Assert.True(taf.IsReprocessingRequired);
-        _parser.Received(1).ParseRawTafToEntity("invalid raw TAF");
+        _parser.Received(1).ParseRawTafToEntity("invalid raw TAF", Arg.Any<DateTimeOffset>());
     }
 }

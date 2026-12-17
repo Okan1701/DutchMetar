@@ -43,7 +43,7 @@ public class RawTafFileParser : IRawTafFileParser
 
     private static readonly Regex WhitespaceRegex = new(@"\s+", RegexOptions.CultureInvariant);
 
-    public Domain.Entities.Taf ParseRawTafToEntity(string rawTaf)
+    public Domain.Entities.Taf ParseRawTafToEntity(string rawTaf, DateTimeOffset referenceDate)
     {
         if (string.IsNullOrWhiteSpace(rawTaf))
             throw new TafParsingException("Raw TAF content cannot be null or empty.");
@@ -52,7 +52,7 @@ public class RawTafFileParser : IRawTafFileParser
         var nilMatch = NilHeaderRegex.Match(normalizedTaf.TrimEnd('='));
         if (nilMatch.Success)
         {
-            return ParseNilTaf(normalizedTaf, nilMatch);
+            return ParseNilTaf(normalizedTaf, nilMatch, referenceDate);
         }
 
         var match = HeaderRegex.Match(normalizedTaf);
@@ -63,26 +63,26 @@ public class RawTafFileParser : IRawTafFileParser
         var validityText = match.Groups[4].Value.Trim();
         var forecastText = match.Groups[5].Value.Trim().TrimEnd('=');
 
-        var tafEntity = CreateTafFromHeader(normalizedTaf, match);
-        var referenceDate = tafEntity.IssuedAt ?? DateTimeOffset.UtcNow;
-        var (validFrom, validTo) = ParseValidityWindow(validityText, referenceDate);
+        var tafEntity = CreateTafFromHeader(normalizedTaf, match, referenceDate);
+        var issuedAtReference = tafEntity.IssuedAt ?? referenceDate;
+        var (validFrom, validTo) = ParseValidityWindow(validityText, issuedAtReference);
 
         tafEntity.ValidFrom = validFrom;
         tafEntity.ValidTo = validTo;
-        tafEntity.Forecasts = ParseForecasts(forecastText, validFrom, validTo, referenceDate);
+        tafEntity.Forecasts = ParseForecasts(forecastText, validFrom, validTo, issuedAtReference);
         return tafEntity;
     }
 
-    private static Domain.Entities.Taf ParseNilTaf(string normalizedTaf, Match nilMatch)
+    private static Domain.Entities.Taf ParseNilTaf(string normalizedTaf, Match nilMatch, DateTimeOffset referenceDate)
     {
-        var tafEntity = CreateTafFromHeader(normalizedTaf, nilMatch);
+        var tafEntity = CreateTafFromHeader(normalizedTaf, nilMatch, referenceDate);
         tafEntity.IsNil = true;
         tafEntity.Forecasts = [CreateEmptyHeaderForecast(null, null)];
         return tafEntity;
     }
 
     // Both header patterns share the same first three groups: amendment type, ICAO and issue time.
-    private static Domain.Entities.Taf CreateTafFromHeader(string normalizedTaf, Match headerMatch)
+    private static Domain.Entities.Taf CreateTafFromHeader(string normalizedTaf, Match headerMatch, DateTimeOffset referenceDate)
     {
         var amendmentType = headerMatch.Groups[1].Value;
         var icao = headerMatch.Groups[2].Value.Trim();
@@ -90,7 +90,7 @@ public class RawTafFileParser : IRawTafFileParser
         return new Domain.Entities.Taf
         {
             RawTaf = normalizedTaf,
-            IssuedAt = ParseIssuedAt(headerMatch.Groups[3].Value),
+            IssuedAt = ParseIssuedAt(headerMatch.Groups[3].Value, referenceDate),
             IsAmended = amendmentType.Equals("AMD", StringComparison.OrdinalIgnoreCase),
             IsCorrected = amendmentType.Equals("COR", StringComparison.OrdinalIgnoreCase),
             AirportId = 0,
@@ -428,41 +428,48 @@ public class RawTafFileParser : IRawTafFileParser
     }
 
     // Expects the ddHHmmZ format already validated by the header regex.
-    private static DateTimeOffset? ParseIssuedAt(string issuedAtText)
+    private static DateTimeOffset?     ParseIssuedAt(string issuedAtText, DateTimeOffset referenceDate)
     {
         return BuildDateOrNull(
-            DateTimeOffset.UtcNow,
+                referenceDate,
             int.Parse(issuedAtText[..2]),
             int.Parse(issuedAtText.AsSpan(2, 2)),
             int.Parse(issuedAtText.AsSpan(4, 2)));
     }
 
-    // TAF times only contain day, hour and minute, so the month is inferred from the reference date.
+    // TAF times only contain day, hour and minute, so the month is inferred from the reference date:
+    // the candidate in the previous, same or next month that lies closest to it is used.
     // Hour 24 is allowed because validity periods may end at 2400.
     private static DateTimeOffset? BuildDateOrNull(DateTimeOffset referenceDate, int day, int hour, int minute)
     {
-        if (day < 1 || day > DateTime.DaysInMonth(referenceDate.Year, referenceDate.Month) ||
-            hour is < 0 or > 24 ||
-            minute is < 0 or > 59)
+        if (day < 1 || day > 31 || hour is < 0 or > 24 || minute is < 0 or > 59)
         {
             return null;
         }
 
-        var candidate = new DateTimeOffset(referenceDate.Year, referenceDate.Month, day, 0, 0, 0, TimeSpan.Zero)
-            .AddHours(hour)
-            .AddMinutes(minute);
+        var referenceUtc = referenceDate.ToUniversalTime();
+        var monthStart = new DateTimeOffset(referenceUtc.Year, referenceUtc.Month, 1, 0, 0, 0, TimeSpan.Zero);
+        DateTimeOffset? best = null;
 
-        if (candidate > referenceDate.AddDays(20))
+        foreach (var monthOffset in new[] { -1, 0, 1 })
         {
-            return candidate.AddMonths(-1);
+            var month = monthStart.AddMonths(monthOffset);
+            if (day > DateTime.DaysInMonth(month.Year, month.Month))
+            {
+                continue;
+            }
+
+            var candidate = new DateTimeOffset(month.Year, month.Month, day, 0, 0, 0, TimeSpan.Zero)
+                .AddHours(hour)
+                .AddMinutes(minute);
+
+            if (best == null || (candidate - referenceUtc).Duration() < (best.Value - referenceUtc).Duration())
+            {
+                best = candidate;
+            }
         }
 
-        if (candidate < referenceDate.AddDays(-20))
-        {
-            return candidate.AddMonths(1);
-        }
-
-        return candidate;
+        return best;
     }
 
     private static string ExtractTafPayload(string rawTaf)
