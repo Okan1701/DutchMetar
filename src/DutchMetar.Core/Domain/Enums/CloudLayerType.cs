@@ -1,6 +1,6 @@
 ﻿namespace DutchMetar.Core.Domain.Enums;
 
-public enum CeilingType
+public enum CloudLayerType
 {
     Other = 0,
     Few = 1,

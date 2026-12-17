@@ -8,7 +8,7 @@ public class TafForecastCloudLayer : Entity
 
     public TafForecast? TafForecast { get; set; }
 
-    public CeilingType Type { get; set; }
+    public CloudLayerType Type { get; set; }
 
     public int Height { get; set; }
 

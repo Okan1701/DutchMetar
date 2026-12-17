@@ -36,10 +36,10 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
             DewpointCelsius = 10,
             AltimeterValue = 1013,
             Remarks = "remark",
-            Ceilings =
+            CloudLayers =
             [
-                new MetarCeiling { Type = CeilingType.Overcast, Height = 900 },
-                new MetarCeiling { Type = CeilingType.Few, Height = 300 }
+                new MetarCloudLayer { Type = CloudLayerType.Overcast, Height = 900 },
+                new MetarCloudLayer { Type = CloudLayerType.Few, Height = 300 }
             ]
         };
         Context.Airports.Add(airport);
@@ -94,7 +94,7 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
                         CloudLayers =
                         [
                             new TafForecastCloudLayer
-                                { Type = CeilingType.Broken, Height = 2500, IsCumulonimbus = true }
+                                { Type = CloudLayerType.Broken, Height = 2500, IsCumulonimbus = true }
                         ]
                     }
                 ]
@@ -125,7 +125,7 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
         Assert.Equal(1013, summary.LatestWeather.AltimeterValue);
         Assert.Equal("remark", summary.LatestWeather.Remarks);
         Assert.Equal(
-            new[] { (CeilingType.Overcast, 900), (CeilingType.Few, 300) },
+            new[] { (CloudLayerType.Overcast, 900), (CloudLayerType.Few, 300) },
             summary.LatestWeather.Ceilings.Select(x => (x.Type, x.Height)));
         Assert.NotNull(summary.LatestForecast);
         Assert.Equal("LATEST TAF", summary.LatestForecast.RawTaf);
@@ -145,7 +145,7 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
         Assert.Equal(22, forecasts[0].WindSpeedGustsKnots);
         Assert.Equal(9999, forecasts[0].VisibilityMeters);
         var ceiling = Assert.Single(forecasts[0].Ceilings);
-        Assert.Equal(CeilingType.Broken, ceiling.Type);
+        Assert.Equal(CloudLayerType.Broken, ceiling.Type);
         Assert.Equal(2500, ceiling.Height);
         Assert.True(ceiling.IsCumulonimbus);
         Assert.Equal(TafForecastType.Tempo, forecasts[1].ForecastType);

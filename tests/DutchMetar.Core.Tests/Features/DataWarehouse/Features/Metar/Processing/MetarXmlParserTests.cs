@@ -14,7 +14,7 @@ public partial class MetarXmlParserTests
     {
         var result = _parser.Map(Eham051353Xml);
 
-        Assert.NotNull(result.Ceilings);
+        Assert.NotNull(result.CloudLayers);
         Assert.Equal("METAR EHAM 051355Z 29015KT 260V320 9999 FEW014 BKN016 BKN024 19/15 Q1022 TEMPO SCT016=",
             result.RawMetar);
         Assert.False(result.IsAuto);
@@ -30,11 +30,11 @@ public partial class MetarXmlParserTests
         Assert.False(result.NoCloudsDetected);
         Assert.Equal(new DateTimeOffset(2026, 7, 5, 13, 55, 0, TimeSpan.Zero), result.IssuedAt);
         Assert.Equal(TrendType.Tempo, result.TrendType);
-        Assert.NotNull(result?.Ceilings);
-        Assert.Equal(3, result?.Ceilings.Count);
-        Assert.Contains(result!.Ceilings!, x => x is { Type: CeilingType.Few, Height: 1400 });
-        Assert.Contains(result!.Ceilings!, x => x is { Type: CeilingType.Broken, Height: 1600 });
-        Assert.Contains(result!.Ceilings!, x => x is { Type: CeilingType.Broken, Height: 2400 });
+        Assert.NotNull(result?.CloudLayers);
+        Assert.Equal(3, result?.CloudLayers.Count);
+        Assert.Contains(result!.CloudLayers!, x => x is { Type: CloudLayerType.Few, Height: 1400 });
+        Assert.Contains(result!.CloudLayers!, x => x is { Type: CloudLayerType.Broken, Height: 1600 });
+        Assert.Contains(result!.CloudLayers!, x => x is { Type: CloudLayerType.Broken, Height: 2400 });
     }
 
     [Fact]

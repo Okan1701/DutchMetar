@@ -24,7 +24,7 @@ public class TafDataCheckFeatureTests : TestsWithContext
             Sequence = 0,
             IsHeaderSegment = true,
             WeatherTokens = "RA",
-            CloudLayers = [new TafForecastCloudLayer { Type = CeilingType.Broken, Height = 1000 }]
+            CloudLayers = [new TafForecastCloudLayer { Type = CloudLayerType.Broken, Height = 1000 }]
         };
         var taf = new TafEntity
         {
@@ -61,7 +61,7 @@ public class TafDataCheckFeatureTests : TestsWithContext
             ValidTo = newValidTo,
             VisibilityMeters = 10000,
             WeatherTokens = "SHRA",
-            CloudLayers = [new TafForecastCloudLayer { Type = CeilingType.Overcast, Height = 3000 }]
+            CloudLayers = [new TafForecastCloudLayer { Type = CloudLayerType.Overcast, Height = 3000 }]
         };
         _parser.ParseRawTafToEntity("original raw TAF").Returns(new TafEntity
         {
@@ -101,7 +101,7 @@ public class TafDataCheckFeatureTests : TestsWithContext
         var updatedForecast = Assert.Single(updatedTaf.Forecasts);
         Assert.Equal(10000, updatedForecast.VisibilityMeters);
         Assert.Equal("SHRA", updatedForecast.WeatherTokens);
-        Assert.Equal(CeilingType.Overcast, Assert.Single(updatedForecast.CloudLayers).Type);
+        Assert.Equal(CloudLayerType.Overcast, Assert.Single(updatedForecast.CloudLayers).Type);
         Assert.False(await Context.TafForecasts.AnyAsync(x => x.Id == oldForecastId));
         Assert.False(await Context.TafForecastCloudLayers.AnyAsync(x => x.Id == oldCloudLayerId));
 
