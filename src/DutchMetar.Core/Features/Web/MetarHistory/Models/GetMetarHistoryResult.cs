@@ -2,6 +2,8 @@
 
 public class GetMetarHistoryResult
 {
+    public required Guid Id { get; set; } 
+
     public required string Icao { get; set; }
     
     public string? AirportName { get; set; }

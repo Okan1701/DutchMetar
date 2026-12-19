@@ -62,6 +62,7 @@ public class GetAirportSummariesFeature : IGetAirportSummariesFeature
                 .First();
             var summary = new SingleAirportSummary
             {
+                Id = Guid.NewGuid(),
                 Icao = airport.Icao,
                 Name = airport.Name,
                 MeteoCondition = MeteoConditionsHelper.GetMeteoCondition(latestMetar),

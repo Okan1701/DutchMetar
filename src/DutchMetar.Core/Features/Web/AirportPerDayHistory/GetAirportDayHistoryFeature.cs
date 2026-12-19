@@ -39,6 +39,7 @@ public class GetAirportDayHistoryFeature : IGetAirportDayHistoryFeature
 
         var data = new AirportDayHistory
         {
+            Id = Guid.NewGuid(),
             Icao = airportData.Icao,
             IsMissingData = HasMissingData(sortedMetarData),
             History = sortedMetarData.Select(x => new AirportDayHistorySnapshot
