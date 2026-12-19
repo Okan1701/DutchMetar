@@ -1,3 +1,4 @@
+using System.Globalization;
 using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Interfaces;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Repositories;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Clients.KnmiDataPlatform;
@@ -35,8 +36,8 @@ public class NewTafNotificationFeature : INewTafNotificationFeature
         {
             FileName = fileEvent.Data.FileName,
             CreatedOn = !string.IsNullOrEmpty(fileEvent.Time)
-                ? DateTimeOffset.Parse(fileEvent.Time)
-                : DateTimeOffset.MinValue
+                ? DateTimeOffset.Parse(fileEvent.Time, CultureInfo.InvariantCulture)
+                : DateTimeOffset.UtcNow
         }, cancellationToken);
     }
 }
