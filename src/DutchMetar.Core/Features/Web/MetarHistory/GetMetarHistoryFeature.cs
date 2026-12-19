@@ -89,6 +89,7 @@ public class GetMetarHistoryFeature : IGetMetarHistoryFeature
 
         var result = new GetMetarHistoryResult
         {
+            Id = Guid.NewGuid(),
             Icao = airport.Icao,
             AirportName = airport.Name,
             CurrentPage = request.Page,

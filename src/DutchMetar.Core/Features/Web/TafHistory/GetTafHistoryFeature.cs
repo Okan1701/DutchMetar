@@ -92,6 +92,7 @@ public class GetTafHistoryFeature : IGetTafHistoryFeature
 
         var result = new GetTafHistoryResult
         {
+            Id = Guid.NewGuid(),
             Icao = airport.Icao,
             AirportName = airport.Name,
             CurrentPage = request.Page,

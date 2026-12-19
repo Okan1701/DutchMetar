@@ -2,6 +2,8 @@ namespace DutchMetar.Core.Features.Web.TafHistory.Models;
 
 public class GetTafHistoryResult
 {
+    public required Guid Id { get; set; } 
+
     public required string Icao { get; set; }
 
     public string? AirportName { get; set; }
