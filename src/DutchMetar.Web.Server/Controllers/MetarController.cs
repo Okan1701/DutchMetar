@@ -1,5 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using DutchMetar.Core.Features.Web.MetarHistory;
+using DutchMetar.Core.Features.Web.MetarHistory.Interfaces;
+using DutchMetar.Core.Features.Web.MetarHistory.Models;
 using DutchMetar.Web.Server.Constants;
 using Microsoft.AspNetCore.Mvc;
 

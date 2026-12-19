@@ -48,5 +48,5 @@ public class Metar : Entity
     
     public TrendType TrendType { get; set; } = TrendType.None;
     
-    public ICollection<MetarCeiling>? Ceilings { get; set; }
+    public ICollection<MetarCloudLayer>? CloudLayers { get; set; }
 }

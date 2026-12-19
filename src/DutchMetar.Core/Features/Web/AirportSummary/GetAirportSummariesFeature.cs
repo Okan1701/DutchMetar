@@ -2,48 +2,78 @@
 using DutchMetar.Core.Features.Web.AirportSummary.Interfaces;
 using DutchMetar.Core.Features.Web.AirportSummary.Models;
 using DutchMetar.Core.Helpers;
+using DutchMetar.Core.Infrastructure.Cache;
 using DutchMetar.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Logging;
 
 namespace DutchMetar.Core.Features.Web.AirportSummary;
 
 public class GetAirportSummariesFeature : IGetAirportSummariesFeature
 {
     private readonly DutchMetarContext _dbContext;
+    private readonly IDistributedCache _cache;
+    private readonly ILogger<GetAirportSummariesFeature> _logger;
 
-    public GetAirportSummariesFeature(DutchMetarContext dbContext)
+    private readonly DistributedCacheEntryOptions _cacheOptions = new()
+    {
+        AbsoluteExpirationRelativeToNow = new TimeSpan(0, 1, 0)
+    };
+    
+    public GetAirportSummariesFeature(DutchMetarContext dbContext, IDistributedCache cache, ILogger<GetAirportSummariesFeature> logger)
     {
         _dbContext = dbContext;
+        _cache = cache;
+        _logger = logger;
     }
 
     public async Task<ICollection<SingleAirportSummary>> GetAirportSummariesAsync()
     {
+        var existingCachedData = await _cache.TryGetJsonAsync<SingleAirportSummary[]>(
+            CacheConstants.AirportCacheKey,
+            _logger);
+        if (existingCachedData != null)
+        {
+            _logger.LogDebug("Using existing airport data from cache.");
+            return existingCachedData;
+        }
+        
         var allAirports = await _dbContext.Airports
+            .AsNoTracking()
+            .Where(x => x.MetarReports.Any())
+            .OrderBy(x => x.Icao)
             .Take(100)
             .Include(x => x.MetarReports
                 .OrderByDescending(m => m.IssuedAt)
                 .Take(1)
             )
-            .ThenInclude(x => x.Ceilings)
+            .ThenInclude(x => x.CloudLayers)
             .Include(x => x.TafReports
                 .OrderByDescending(t => t.IssuedAt)
                 .Take(1)
             )
-            .Where(x => x.MetarReports.Any())
+            .ThenInclude(x => x.Forecasts)
+            .ThenInclude(x => x.CloudLayers)
             .ToArrayAsync();
 
-        return allAirports.Select(airport =>
+        var mappedAirports = allAirports.Select(airport =>
         {
-            var latestMetar = airport.MetarReports.First();
+            var latestMetar = airport.MetarReports
+                .OrderByDescending(m => m.IssuedAt)
+                .First();
             var summary = new SingleAirportSummary
             {
+                Id = Guid.NewGuid(),
                 Icao = airport.Icao,
                 Name = airport.Name,
                 MeteoCondition = MeteoConditionsHelper.GetMeteoCondition(latestMetar),
                 LatestWeather = MapMetarEntityToModel(latestMetar)
             };
 
-            var latestTaf = airport.TafReports.FirstOrDefault();
+            var latestTaf = airport.TafReports
+                .OrderByDescending(t => t.IssuedAt)
+                .FirstOrDefault();
             if (latestTaf != null)
             {
                 summary.LatestForecast = MapTafEntityToModel(latestTaf);
@@ -52,6 +82,14 @@ public class GetAirportSummariesFeature : IGetAirportSummariesFeature
             summary.LastUpdated = latestMetar.LastUpdatedAt;
             return summary;
         }).ToArray();
+
+        await _cache.TrySetJsonAsync(
+            CacheConstants.AirportCacheKey,
+            mappedAirports,
+            _cacheOptions,
+            _logger);
+        
+        return mappedAirports;
     }
 
     private AirportCurrentMetar MapMetarEntityToModel(Metar metar) => new()
@@ -70,10 +108,10 @@ public class GetAirportSummariesFeature : IGetAirportSummariesFeature
         DewpointCelsius = metar.DewpointCelsius,
         AltimeterValue = metar.AltimeterValue,
         Remarks = metar.Remarks,
-        Ceilings = metar.Ceilings?.Select(ceiling => new AirportMetarCeiling
+        Ceilings = metar.CloudLayers?.Select(layer => new AirportMetarCeiling
         {
-            Type = ceiling.Type,
-            Height = ceiling.Height
+            Type = layer.Type,
+            Height = layer.Height
         }).ToArray() ?? []
     };
 
@@ -81,5 +119,33 @@ public class GetAirportSummariesFeature : IGetAirportSummariesFeature
     {
         RawTaf = taf.RawTaf,
         IssuedAt = taf.IssuedAt ?? DateTimeOffset.MinValue,
+        ValidFrom = taf.ValidFrom,
+        ValidTo = taf.ValidTo,
+        IsAmended = taf.IsAmended,
+        IsCorrected = taf.IsCorrected,
+        IsNil = taf.IsNil,
+        Forecasts = taf.Forecasts
+            .OrderBy(f => f.Sequence)
+            .Select(f => new AirportForecastDetail
+            {
+                IsHeaderSegment = f.IsHeaderSegment,
+                ForecastType = f.ForecastType,
+                ProbabilityPercent = f.ProbabilityPercent,
+                ValidFrom = f.ValidFrom,
+                ValidTo = f.ValidTo,
+                IsCavok = f.IsCavok,
+                NoCloudsDetected = f.NoCloudsDetected,
+                WindDirection = f.WindDirection,
+                WindSpeedKnots = f.WindSpeedKnots,
+                WindSpeedGustsKnots = f.WindSpeedGustsKnots,
+                VisibilityMeters = f.VisibilityMeters,
+                WeatherTokens = f.WeatherTokens,
+                Ceilings = f.CloudLayers.Select(c => new AirportForecastCeiling
+                {
+                    Type = c.Type,
+                    Height = c.Height,
+                    IsCumulonimbus = c.IsCumulonimbus
+                }).ToArray()
+            }).ToArray()
     };
 }

@@ -1,11 +1,12 @@
 using DutchMetar.Core.Features.DataWarehouse.Features.Metar.DailySync;
 using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Notifications;
-using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Handlers;
-using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Parsers;
+using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing;
+using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Interfaces;
 using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Notifications;
 using DutchMetar.Core.Features.DataWarehouse.Features.Taf.DailySync;
-using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Parsers;
-using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Handlers;
+using DutchMetar.Core.Features.DataWarehouse.Features.Taf.DataCheck;
+using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing;
+using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Interfaces;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Clients.KnmiDataPlatform;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Clients.KnmiNotifications;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Clients.Options;
@@ -27,6 +28,7 @@ public static class Extensions
         services.AddScoped<IKnmiNotificationHandler>(provider => provider.GetRequiredService<INewMetarKnmiNotificationFeature>());
         services.AddScoped<IDailyMetarSyncFeature, DailyMetarSyncFeature>();
         services.AddScoped<IDailyTafSyncFeature, DailyTafSyncFeature>();
+        services.AddScoped<ITafDataCheckFeature, TafDataCheckFeature>();
         services.AddScoped<IMetarFileHandler, MetarFileHandler>();
         services.AddScoped<ITafFileHandler, TafFileHandler>();
         services.AddScoped<IMetarXmlParser, MetarXmlParser>();

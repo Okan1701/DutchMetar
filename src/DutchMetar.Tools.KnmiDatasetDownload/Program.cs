@@ -1,6 +1,6 @@
 using DutchMetar.Core.Features.DataWarehouse;
-using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Handlers;
-using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Handlers;
+using DutchMetar.Core.Features.DataWarehouse.Features.Metar.Processing.Interfaces;
+using DutchMetar.Core.Features.DataWarehouse.Features.Taf.Processing.Interfaces;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Clients.KnmiDataPlatform;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Clients.KnmiDataPlatform.Contracts;
 using DutchMetar.Core.Features.DataWarehouse.Infrastructure.Repositories;

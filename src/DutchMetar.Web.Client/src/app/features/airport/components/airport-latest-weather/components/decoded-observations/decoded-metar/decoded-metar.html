@@ -1,0 +1,60 @@
+<div class="decoded-card-content">
+    <div class="decoded-content-container">
+        <div class="decoded-content">
+            @if (latestWeather()?.issuedAt) {
+                <app-latest-weather-value-card icon="access_time" label="Issued At">
+                    {{ issuedAt() }}z
+                </app-latest-weather-value-card>
+            }
+            @if (latestWeather()?.temperatureCelsius) {
+                <app-latest-weather-value-card icon="device_thermostat" label="Temperature">
+                    {{ latestWeather()?.temperatureCelsius }} °C
+                </app-latest-weather-value-card>
+            }
+            @if (latestWeather()?.dewpointCelsius) {
+                <app-latest-weather-value-card icon="water_drop" label="Dewpoint">
+                    {{ latestWeather()?.dewpointCelsius }} °C
+                </app-latest-weather-value-card>
+            }
+        </div>
+        <div class="decoded-content">
+            @if (latestWeather()?.windDirection && latestWeather()?.windSpeedKnots) {
+                <app-latest-weather-value-card icon="air" label="Wind Direction & Speed">
+                    {{ latestWeather()?.windDirection! | heading }}° / {{ latestWeather()?.windSpeedKnots }} kt
+                </app-latest-weather-value-card>
+            }
+            @if (latestWeather()?.visibilityMeters) {
+                <app-latest-weather-value-card icon="visibility" label="Visibility">
+                    @if (isMaxVisibility()) {
+                        Greater than 10km
+                    } @else {
+                        {{ latestWeather()?.visibilityMeters | number }}
+                    }
+                </app-latest-weather-value-card>
+            }
+            @if (latestWeather()?.altimeterValue) {
+                <app-latest-weather-value-card icon="compress" label="Pressure">
+                    {{ latestWeather()?.altimeterValue }} hPA
+                </app-latest-weather-value-card>
+            }
+        </div>
+        <div (click)="copyCeilingsToClipboard(ceilingsElement.innerText)" matRipple class="ceilings-container">
+            <div>
+                <mat-icon>cloud</mat-icon>
+            </div>
+            <div #ceilingsElement>
+                <span class="ceilings-title">Cloud Ceilings</span>
+                @for (ceiling of sortedCeilings(); track $index) {
+                    <div class="ceiling-row">
+                        <span>{{ ceiling.type | ceilingtype }}</span>
+                        <span>{{ ceiling.height | number }} ft</span>
+                    </div>
+                } @empty {
+                    <div class="ceiling-row">
+                        <i>No ceilings</i>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
