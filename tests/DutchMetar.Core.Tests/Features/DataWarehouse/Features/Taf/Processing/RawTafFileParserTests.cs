@@ -52,13 +52,13 @@ public partial class RawTafFileParserTests
     }
 
     [Fact]
-    public void ParseRawTafToEntity_WithVerticalVisibility_MapsToOtherCeilingType()
+    public void ParseRawTafToEntity_WithVerticalVisibility_MapsToOtherCloudLayerType()
     {
         var result = _parser.ParseRawTafToEntity("TAF EHAM 101100Z 1012/1112 00000KT 0300 FG VV002=", ReferenceDate);
 
         var header = result.Forecasts.Single();
         var layer = Assert.Single(header.CloudLayers);
-        Assert.Equal(Domain.Enums.CeilingType.Other, layer.Type);
+        Assert.Equal(Domain.Enums.CloudLayerType.Other, layer.Type);
         Assert.Equal(200, layer.Height);
         Assert.Equal("FG", header.WeatherTokens);
     }

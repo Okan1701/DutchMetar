@@ -56,7 +56,7 @@ public class MetarXmlParser : IMetarXmlParser
             Remarks = ExtractRemarks(root, ns),
             NoCloudsDetected = ExtractNoCloudsDetected(root, ns),
             TrendType = ExtractTrendType(root, ns),
-            Ceilings = ExtractCeilings(root, ns),
+            CloudLayers = ExtractCloudLayers(root, ns),
             Airport = ExtractAirport(root, ns)
         };
 
@@ -249,14 +249,14 @@ public class MetarXmlParser : IMetarXmlParser
         return indicatorValue == "TEMPORARY_FLUCTUATIONS" ? TrendType.Tempo : TrendType.None;
     }
 
-    private MetarCeiling[] ExtractCeilings(XElement root, Dictionary<string, XNamespace> ns)
+    private MetarCloudLayer[] ExtractCloudLayers(XElement root, Dictionary<string, XNamespace> ns)
     {
         // Only consider cloud layers from the main MeteorologicalAerodromeObservation (not trendForecast)
         var observation = root.Element(ns["iwxxm"] + "observation");
         var meteorologicalObs = observation?.Element(ns["iwxxm"] + "MeteorologicalAerodromeObservation");
 
         if (meteorologicalObs == null)
-            return Array.Empty<MetarCeiling>();
+            return Array.Empty<MetarCloudLayer>();
 
         var cloudLayers = meteorologicalObs
             .Descendants(ns["iwxxm"] + "CloudLayer")
@@ -280,15 +280,15 @@ public class MetarXmlParser : IMetarXmlParser
                 height = (int)Math.Round(baseVal);
             }
 
-            return new MetarCeiling
+            return new MetarCloudLayer
             {
                 Type = amount switch
                 {
-                    "http://codes.wmo.int/49-2/CloudAmountReportedAtAerodrome/FEW" => CeilingType.Few,
-                    "http://codes.wmo.int/49-2/CloudAmountReportedAtAerodrome/SCT" => CeilingType.Scattered,
-                    "http://codes.wmo.int/49-2/CloudAmountReportedAtAerodrome/BKN" => CeilingType.Broken,
-                    "http://codes.wmo.int/49-2/CloudAmountReportedAtAerodrome/OVC" => CeilingType.Overcast,
-                    _ => CeilingType.Other
+                    "http://codes.wmo.int/49-2/CloudAmountReportedAtAerodrome/FEW" => CloudLayerType.Few,
+                    "http://codes.wmo.int/49-2/CloudAmountReportedAtAerodrome/SCT" => CloudLayerType.Scattered,
+                    "http://codes.wmo.int/49-2/CloudAmountReportedAtAerodrome/BKN" => CloudLayerType.Broken,
+                    "http://codes.wmo.int/49-2/CloudAmountReportedAtAerodrome/OVC" => CloudLayerType.Overcast,
+                    _ => CloudLayerType.Other
                 },
                 Height = height,
             };

@@ -344,14 +344,14 @@ public class RawTafFileParser : IRawTafFileParser
         var heightToken = match.Groups[2].Value;
         var cloudTypeToken = match.Groups[3].Value;
 
-        // VV (vertical visibility) is stored as CeilingType.Other
+        // VV (vertical visibility) is stored as CloudLayerType.Other
         var type = amount switch
         {
-            "FEW" => CeilingType.Few,
-            "SCT" => CeilingType.Scattered,
-            "BKN" => CeilingType.Broken,
-            "OVC" => CeilingType.Overcast,
-            _ => CeilingType.Other
+            "FEW" => CloudLayerType.Few,
+            "SCT" => CloudLayerType.Scattered,
+            "BKN" => CloudLayerType.Broken,
+            "OVC" => CloudLayerType.Overcast,
+            _ => CloudLayerType.Other
         };
 
         // Height is unknown when reported as ///

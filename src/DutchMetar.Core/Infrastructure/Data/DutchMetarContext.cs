@@ -9,7 +9,7 @@ public class DutchMetarContext : DbContext
     
     public DbSet<Metar> Metars { get; set; }
     
-    public DbSet<MetarCeiling> MetarCeilings { get; set; }
+    public DbSet<MetarCloudLayer> MetarCloudLayers { get; set; }
     
     public DbSet<Taf> Tafs { get; set; }
 
@@ -62,9 +62,9 @@ public class DutchMetarContext : DbContext
         builder.Entity<Taf>()
             .HasIndex(taf => new { taf.AirportId, taf.IssuedAt });
         
-        // When deleting a Metar entity, it is safe to auto-delete related MetarCeiling entities
+        // When deleting a Metar entity, it is safe to auto-delete related MetarCloudLayer entities
         builder.Entity<Metar>()
-            .HasMany(m => m.Ceilings)
+            .HasMany(m => m.CloudLayers)
             .WithOne(c => c.Metar)
             .HasForeignKey(c => c.MetarId)
             .OnDelete(DeleteBehavior.Cascade);

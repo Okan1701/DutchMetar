@@ -71,9 +71,9 @@ public class MeteoConditionsHelperTests
         var metar = new Metar
         {
             VisibilityMeters = 10000,
-            Ceilings = new List<MetarCeiling>
+            CloudLayers = new List<MetarCloudLayer>
             {
-                new() { Type = CeilingType.Broken, Height = 800 }
+                new() { Type = CloudLayerType.Broken, Height = 800 }
             },
             RawMetar = "TEST"
         };
@@ -89,9 +89,9 @@ public class MeteoConditionsHelperTests
         var metar = new Metar
         {
             VisibilityMeters = 10000,
-            Ceilings = new List<MetarCeiling>
+            CloudLayers = new List<MetarCloudLayer>
             {
-                new() { Type = CeilingType.Scattered, Height = 800 }
+                new() { Type = CloudLayerType.Scattered, Height = 800 }
             },
             RawMetar = "TEST"
         };
@@ -107,9 +107,9 @@ public class MeteoConditionsHelperTests
         var metar = new Metar
         {
             VisibilityMeters = 10000,
-            Ceilings = new List<MetarCeiling>
+            CloudLayers = new List<MetarCloudLayer>
             {
-                new() { Type = CeilingType.Broken, Height = 1500 }
+                new() { Type = CloudLayerType.Broken, Height = 1500 }
             },
             RawMetar = "TEST"
         };
@@ -125,10 +125,10 @@ public class MeteoConditionsHelperTests
         var metar = new Metar
         {
             VisibilityMeters = 10000,
-            Ceilings = new List<MetarCeiling>
+            CloudLayers = new List<MetarCloudLayer>
             {
-                new() { Type = CeilingType.Broken, Height = 2000 },
-                new() { Type = CeilingType.Overcast, Height = 800 }
+                new() { Type = CloudLayerType.Broken, Height = 2000 },
+                new() { Type = CloudLayerType.Overcast, Height = 800 }
             },
             RawMetar = "TEST"
         };

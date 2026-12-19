@@ -125,7 +125,7 @@ public class TafFileHandlerTests : TestsWithContext
                     [
                         new TafForecastCloudLayer
                         {
-                            Type = Domain.Enums.CeilingType.Broken,
+                            Type = Domain.Enums.CloudLayerType.Broken,
                             Height = 1500
                         }
                     ]

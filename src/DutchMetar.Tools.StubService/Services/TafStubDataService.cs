@@ -266,7 +266,7 @@ public class TafStubDataService : ITafStubDataService
             if (forecast.VisibilityMeters < 1000 && rng.NextDouble() < 0.35)
             {
                 forecast.NoCloudsDetected = false;
-                forecast.CloudLayers = [new TafForecastCloudLayer { Type = CeilingType.Other, Height = rng.Next(1, 5) * 100 }];
+                forecast.CloudLayers = [new TafForecastCloudLayer { Type = CloudLayerType.Other, Height = rng.Next(1, 5) * 100 }];
             }
             else if (!hasThunder && isFull && rng.NextDouble() < 0.1)
             {
@@ -353,12 +353,12 @@ public class TafStubDataService : ITafStubDataService
         foreach (var height in heights)
         {
             // Cloud amount never decreases with height
-            var type = (CeilingType)Math.Min(level, (int)CeilingType.Overcast);
+            var type = (CloudLayerType)Math.Min(level, (int)CloudLayerType.Overcast);
             layers.Add(new TafForecastCloudLayer
             {
                 Type = type,
                 Height = height,
-                IsCumulonimbus = hasThunder ? layers.Count == 0 : type >= CeilingType.Scattered && rng.NextDouble() < 0.06
+                IsCumulonimbus = hasThunder ? layers.Count == 0 : type >= CloudLayerType.Scattered && rng.NextDouble() < 0.06
             });
 
             level += rng.Next(0, 2);
@@ -513,17 +513,17 @@ public class TafStubDataService : ITafStubDataService
     {
         var height = layer.Height <= 0 ? "///" : Math.Clamp(layer.Height / 100, 0, 999).ToString("D3");
 
-        if (layer.Type == CeilingType.Other)
+        if (layer.Type == CloudLayerType.Other)
         {
             return "VV" + height;
         }
 
         var amount = layer.Type switch
         {
-            CeilingType.Few => "FEW",
-            CeilingType.Scattered => "SCT",
-            CeilingType.Broken => "BKN",
-            CeilingType.Overcast => "OVC",
+            CloudLayerType.Few => "FEW",
+            CloudLayerType.Scattered => "SCT",
+            CloudLayerType.Broken => "BKN",
+            CloudLayerType.Overcast => "OVC",
             _ => "SCT"
         };
 

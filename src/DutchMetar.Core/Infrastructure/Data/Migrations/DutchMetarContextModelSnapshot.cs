@@ -217,7 +217,7 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
                     b.ToTable("Metars");
                 });
 
-            modelBuilder.Entity("DutchMetar.Core.Domain.Entities.MetarCeiling", b =>
+            modelBuilder.Entity("DutchMetar.Core.Domain.Entities.MetarCloudLayer", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -244,7 +244,7 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
 
                     b.HasIndex("MetarId");
 
-                    b.ToTable("MetarCeilings");
+                    b.ToTable("MetarCloudLayers");
                 });
 
             modelBuilder.Entity("DutchMetar.Core.Domain.Entities.Taf", b =>
@@ -413,10 +413,10 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
                     b.Navigation("Airport");
                 });
 
-            modelBuilder.Entity("DutchMetar.Core.Domain.Entities.MetarCeiling", b =>
+            modelBuilder.Entity("DutchMetar.Core.Domain.Entities.MetarCloudLayer", b =>
                 {
                     b.HasOne("DutchMetar.Core.Domain.Entities.Metar", "Metar")
-                        .WithMany("Ceilings")
+                        .WithMany("CloudLayers")
                         .HasForeignKey("MetarId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -466,7 +466,7 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("DutchMetar.Core.Domain.Entities.Metar", b =>
                 {
-                    b.Navigation("Ceilings");
+                    b.Navigation("CloudLayers");
                 });
 
             modelBuilder.Entity("DutchMetar.Core.Domain.Entities.Taf", b =>

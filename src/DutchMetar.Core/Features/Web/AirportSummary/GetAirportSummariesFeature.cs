@@ -48,7 +48,7 @@ public class GetAirportSummariesFeature : IGetAirportSummariesFeature
                 .OrderByDescending(m => m.IssuedAt)
                 .Take(1)
             )
-            .ThenInclude(x => x.Ceilings)
+            .ThenInclude(x => x.CloudLayers)
             .Include(x => x.TafReports
                 .OrderByDescending(t => t.IssuedAt)
                 .Take(1)
@@ -107,10 +107,10 @@ public class GetAirportSummariesFeature : IGetAirportSummariesFeature
         DewpointCelsius = metar.DewpointCelsius,
         AltimeterValue = metar.AltimeterValue,
         Remarks = metar.Remarks,
-        Ceilings = metar.Ceilings?.Select(ceiling => new AirportMetarCeiling
+        Ceilings = metar.CloudLayers?.Select(layer => new AirportMetarCeiling
         {
-            Type = ceiling.Type,
-            Height = ceiling.Height
+            Type = layer.Type,
+            Height = layer.Height
         }).ToArray() ?? []
     };
 
