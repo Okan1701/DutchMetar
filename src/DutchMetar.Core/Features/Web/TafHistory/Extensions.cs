@@ -1,3 +1,4 @@
+using DutchMetar.Core.Features.Web.TafHistory.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DutchMetar.Core.Features.Web.TafHistory;

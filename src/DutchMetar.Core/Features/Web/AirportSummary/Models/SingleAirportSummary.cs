@@ -4,6 +4,8 @@ namespace DutchMetar.Core.Features.Web.AirportSummary.Models;
 
 public class SingleAirportSummary
 {
+    public required Guid Id { get; set; }
+
     public required string Icao  { get; set; }
 
     public string? Name { get; set; }

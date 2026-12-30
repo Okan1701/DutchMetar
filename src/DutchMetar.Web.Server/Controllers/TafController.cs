@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using DutchMetar.Core.Features.Web.TafHistory;
+using DutchMetar.Core.Features.Web.TafHistory.Interfaces;
+using DutchMetar.Core.Features.Web.TafHistory.Models;
 using DutchMetar.Web.Server.Constants;
 using Microsoft.AspNetCore.Mvc;
 

@@ -51,7 +51,7 @@ public class MetarStubDataService : IMetarStubDataService
             IsCorrected = false,
             NoCloudsDetected = false,
             TrendType = TrendType.None,
-            Ceilings = []
+            CloudLayers = []
         };
 
         var rng = new Random(airport.Id ^ DateTime.UtcNow.Millisecond);
@@ -105,13 +105,13 @@ public class MetarStubDataService : IMetarStubDataService
         }
 
         var ceilingCount = rng.Next(1, 7);
-        var ceilings = new List<MetarCeiling>(ceilingCount);
+        var ceilings = new List<MetarCloudLayer>(ceilingCount);
         var cloudGroups = new List<string>(ceilingCount);
         var usedHeights = new HashSet<int>();
 
         for (var i = 0; i < ceilingCount; i++)
         {
-            var type = (CeilingType)rng.Next(1, 5);
+            var type = (CloudLayerType)rng.Next(1, 5);
             var heightHundreds = 0;
             var attempts = 0;
 
@@ -124,7 +124,7 @@ public class MetarStubDataService : IMetarStubDataService
 
             usedHeights.Add(heightHundreds);
 
-            var ceiling = new MetarCeiling
+            var ceiling = new MetarCloudLayer
             {
                 Type = type,
                 Height = heightHundreds * 100,
@@ -135,17 +135,17 @@ public class MetarStubDataService : IMetarStubDataService
 
             var code = type switch
             {
-                CeilingType.Few => "FEW",
-                CeilingType.Scattered => "SCT",
-                CeilingType.Broken => "BKN",
-                CeilingType.Overcast => "OVC",
+                CloudLayerType.Few => "FEW",
+                CloudLayerType.Scattered => "SCT",
+                CloudLayerType.Broken => "BKN",
+                CloudLayerType.Overcast => "OVC",
                 _ => "FEW"
             };
 
             cloudGroups.Add($"{code}{heightHundreds:D3}");
         }
 
-        metar.Ceilings = ceilings;
+        metar.CloudLayers = ceilings;
 
         var icao = airport.Icao.ToUpperInvariant();
         var dayHour = issuedAt.UtcDateTime.ToString("ddHHmm");

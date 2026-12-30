@@ -77,17 +77,17 @@ public class StubDataGenerator
             AltimeterValue = altimeterValue,
             Remarks = remarks,
             IssuedAt = issuedAt,
-            Ceilings = new List<MetarCeiling>()
+            CloudLayers = new List<MetarCloudLayer>()
         };
 
         // Add a random ceiling if not CAVOK and not no clouds detected
         if (!isCavok && !noCloudsDetected && random.Next(0, 2) == 1)
         {
-            var ceilingTypes = Enum.GetValues(typeof(CeilingType)).Cast<CeilingType>().ToList();
+            var ceilingTypes = Enum.GetValues(typeof(CloudLayerType)).Cast<CloudLayerType>().ToList();
             var ceilingType = ceilingTypes[random.Next(ceilingTypes.Count)];
             var height = random.Next(100, 10000);
 
-            metar.Ceilings.Add(new MetarCeiling
+            metar.CloudLayers.Add(new MetarCloudLayer
             {
                 Type = ceilingType,
                 Height = height

@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using DutchMetar.Core.Features.Web.MetarHistory.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DutchMetar.Core.Features.Web.MetarHistory;
 

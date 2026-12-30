@@ -77,5 +77,6 @@ GlobalJobFilters.Filters.Add(new AutomaticRetryAttribute { Attempts = 0, OnAttem
 GlobalJobFilters.Filters.Add(new DisableConcurrentExecutionAttribute(3600));
 RecurringJob.AddOrUpdate<ScheduledSyncJobs>("KnmiDailySync", job => job.SyncKnmiMetarFiles(CancellationToken.None), Cron.DayInterval(1));
 RecurringJob.AddOrUpdate<ScheduledSyncJobs>("KnmiDailyTafSync", job => job.SyncKnmiTafFiles(CancellationToken.None), Cron.DayInterval(1));
+RecurringJob.AddOrUpdate<ScheduledSyncJobs>("TafDataCheck", job => job.TafDataCheck(CancellationToken.None), Cron.HourInterval(12));
 
 app.Run();

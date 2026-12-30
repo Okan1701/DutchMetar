@@ -17,7 +17,7 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -217,7 +217,7 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
                     b.ToTable("Metars");
                 });
 
-            modelBuilder.Entity("DutchMetar.Core.Domain.Entities.MetarCeiling", b =>
+            modelBuilder.Entity("DutchMetar.Core.Domain.Entities.MetarCloudLayer", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -244,7 +244,7 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
 
                     b.HasIndex("MetarId");
 
-                    b.ToTable("MetarCeilings");
+                    b.ToTable("MetarCloudLayers");
                 });
 
             modelBuilder.Entity("DutchMetar.Core.Domain.Entities.Taf", b =>
@@ -260,6 +260,18 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsAmended")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsCorrected")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsNil")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsReprocessingRequired")
+                        .HasColumnType("bit");
 
                     b.Property<DateTimeOffset?>("IssuedAt")
                         .HasColumnType("datetimeoffset");
@@ -280,11 +292,114 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<DateTimeOffset?>("ValidFrom")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("ValidTo")
+                        .HasColumnType("datetimeoffset");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("AirportId");
+                    b.HasIndex("AirportId", "IssuedAt");
 
                     b.ToTable("Tafs");
+                });
+
+            modelBuilder.Entity("DutchMetar.Core.Domain.Entities.TafForecast", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("ForecastType")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsCavok")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsHeaderSegment")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("LastUpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("NoCloudsDetected")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("ProbabilityPercent")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TafId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("ValidFrom")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("ValidTo")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("VisibilityMeters")
+                        .HasColumnType("int");
+
+                    b.Property<string>("WeatherTokens")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<int?>("WindDirection")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("WindSpeedGustsKnots")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("WindSpeedKnots")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TafId");
+
+                    b.ToTable("TafForecasts");
+                });
+
+            modelBuilder.Entity("DutchMetar.Core.Domain.Entities.TafForecastCloudLayer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsCumulonimbus")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("LastUpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("TafForecastId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TafForecastId");
+
+                    b.ToTable("TafForecastCloudLayers");
                 });
 
             modelBuilder.Entity("DutchMetar.Core.Domain.Entities.Metar", b =>
@@ -298,10 +413,10 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
                     b.Navigation("Airport");
                 });
 
-            modelBuilder.Entity("DutchMetar.Core.Domain.Entities.MetarCeiling", b =>
+            modelBuilder.Entity("DutchMetar.Core.Domain.Entities.MetarCloudLayer", b =>
                 {
                     b.HasOne("DutchMetar.Core.Domain.Entities.Metar", "Metar")
-                        .WithMany("Ceilings")
+                        .WithMany("CloudLayers")
                         .HasForeignKey("MetarId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -320,6 +435,28 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
                     b.Navigation("Airport");
                 });
 
+            modelBuilder.Entity("DutchMetar.Core.Domain.Entities.TafForecast", b =>
+                {
+                    b.HasOne("DutchMetar.Core.Domain.Entities.Taf", "Taf")
+                        .WithMany("Forecasts")
+                        .HasForeignKey("TafId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Taf");
+                });
+
+            modelBuilder.Entity("DutchMetar.Core.Domain.Entities.TafForecastCloudLayer", b =>
+                {
+                    b.HasOne("DutchMetar.Core.Domain.Entities.TafForecast", "TafForecast")
+                        .WithMany("CloudLayers")
+                        .HasForeignKey("TafForecastId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TafForecast");
+                });
+
             modelBuilder.Entity("DutchMetar.Core.Domain.Entities.Airport", b =>
                 {
                     b.Navigation("MetarReports");
@@ -329,7 +466,17 @@ namespace DutchMetar.Core.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("DutchMetar.Core.Domain.Entities.Metar", b =>
                 {
-                    b.Navigation("Ceilings");
+                    b.Navigation("CloudLayers");
+                });
+
+            modelBuilder.Entity("DutchMetar.Core.Domain.Entities.Taf", b =>
+                {
+                    b.Navigation("Forecasts");
+                });
+
+            modelBuilder.Entity("DutchMetar.Core.Domain.Entities.TafForecast", b =>
+                {
+                    b.Navigation("CloudLayers");
                 });
 #pragma warning restore 612, 618
         }

@@ -9,9 +9,11 @@ public class Program
     {
         var builder = Host.CreateApplicationBuilder(args);
         builder.Services.AddWindowsService();
-        builder.Services.AddHostedService<Worker>();
+        builder.Services.AddHostedService<MetarWorker>();
+        builder.Services.AddHostedService<TafWorker>();
         builder.Services.AddDutchMetarDatabaseContext(builder.Configuration);
         builder.Services.AddScoped<IMetarStubDataService, MetarStubDataService>();
+        builder.Services.AddScoped<ITafStubDataService, TafStubDataService>();
 
         var host = builder.Build();
         host.Run();

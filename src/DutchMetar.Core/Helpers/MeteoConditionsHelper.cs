@@ -13,9 +13,9 @@ public static class MeteoConditionsHelper
             return MetarMeteoCondition.Vmc;
         }
 
-        var clouds = metar.Ceilings ?? Enumerable.Empty<MetarCeiling>();
+        var clouds = metar.CloudLayers ?? Enumerable.Empty<MetarCloudLayer>();
         var lowestSignificantCeiling = clouds
-            .Where(x => x.Type is CeilingType.Broken or CeilingType.Overcast)
+            .Where(x => x.Type is CloudLayerType.Broken or CloudLayerType.Overcast)
             .OrderBy(x => x.Height)
             .FirstOrDefault();
         var lowestCeilingHeight = lowestSignificantCeiling?.Height ?? int.MaxValue;

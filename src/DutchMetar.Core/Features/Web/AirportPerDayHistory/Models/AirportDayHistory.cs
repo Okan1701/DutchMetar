@@ -2,6 +2,8 @@
 
 public class AirportDayHistory
 {
+    public required Guid Id { get; set; } 
+
     public required string Icao { get; set; }
     
     public bool IsMissingData { get; set; }
