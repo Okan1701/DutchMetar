@@ -58,7 +58,7 @@ describe('DecodedTafLine', () => {
         element.querySelector<HTMLButtonElement>('.line')?.click();
 
         expect(clipboard.copy).toHaveBeenCalledWith(
-            'PROB 30 TEMPO 12:30 - 16:45 · 240° / 15 kt · 8,000 m · BKN 2,000 ft; OVC 4,000 ft · -RA',
+            'PROB 30 TEMPO 12:30z - 16:45z · 240° / 15 kt · 8,000 m · BKN 2,000 ft; OVC 4,000 ft · -RA',
         );
         expect(snackBar.open).toHaveBeenCalledWith('Value copied to clipboard!', undefined, {
             duration: 2000,
@@ -79,12 +79,12 @@ describe('DecodedTafLine', () => {
 
     it('renders the forecast as one line with inline probability and trend badges', () => {
         expect(element.querySelector('.line')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-            'PROB 30 TEMPO 12:30 - 16:45 · 240° / 15 kt · 8,000 m · BKN 2,000 ft; OVC 4,000 ft · -RA',
+            'PROB 30 TEMPO 12:30z - 16:45z · 240° / 15 kt · 8,000 m · BKN 2,000 ft; OVC 4,000 ft · -RA',
         );
         expect(element.querySelectorAll('.badge')).toHaveLength(2);
         expect(element.querySelector('.probability-30')).not.toBeNull();
         expect(element.querySelector('.trend-badge')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-            'TEMPO 12:30 - 16:45',
+            'TEMPO 12:30z - 16:45z',
         );
         expect(element.querySelector('.weather-tokens')?.textContent?.trim()).toBe('-RA');
     });
@@ -98,7 +98,7 @@ describe('DecodedTafLine', () => {
         fixture.detectChanges();
 
         expect(element.querySelector('.trend-badge')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-            'BECMG 12:30 - 16:45',
+            'BECMG 12:30z - 16:45z',
         );
     });
 
@@ -119,9 +119,9 @@ describe('DecodedTafLine', () => {
         fixture.detectChanges();
 
         expect(element.querySelector('.line')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-            '16:45 · Greater than 10km · No clouds detected',
+            '16:45z · Greater than 10km · No clouds detected',
         );
-        expect(element.querySelector('.trend-badge')?.textContent?.trim()).toBe('16:45');
+        expect(element.querySelector('.trend-badge')?.textContent?.trim()).toBe('16:45z');
     });
 
     it('uses the orange probability style for PROB 40', () => {
@@ -149,10 +149,10 @@ describe('DecodedTafLine', () => {
         fixture.detectChanges();
 
         expect(element.querySelector('.line')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-            '12:30 - 16:45 · CAVOK',
+            '12:30z - 16:45z · CAVOK',
         );
         expect(element.querySelector('.trend-badge')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-            '12:30 - 16:45',
+            '12:30z - 16:45z',
         );
         expect(element.querySelector('.line')?.firstElementChild).toBe(element.querySelector('.badges'));
     });

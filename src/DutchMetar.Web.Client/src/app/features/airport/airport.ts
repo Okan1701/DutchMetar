@@ -52,6 +52,8 @@ export class Airport {
     protected airportDetails = signal<AirportSummary>({
         name: '',
         icao: '',
+        source: '',
+        hasHistory: false,
         lastUpdated: new Date(),
         meteoCondition: MeteoCondition.None,
     });
@@ -101,13 +103,25 @@ export class Airport {
 
         combineLatest([
             toObservable(this.airportIcao).pipe(filter((icao) => !!icao)),
+            this.airportService.currentAirport$.pipe(
+                distinctUntilChanged((a, b) =>
+                    a.icao.toUpperCase() === b.icao.toUpperCase() && a.hasHistory === b.hasHistory,
+                ),
+            ),
             this.historyDate$,
             this.refreshClicked$,
         ])
             .pipe(
-                switchMap(([icao, date]) => {
+                switchMap(([icao, airport, date]) => {
                     this.historyLoadingStatus.set('loading');
                     this.airportHistory.set(undefined);
+                    if (airport.icao.toUpperCase() !== icao.toUpperCase()) {
+                        return EMPTY;
+                    }
+                    if (!airport.hasHistory) {
+                        this.historyLoadingStatus.set('success');
+                        return EMPTY;
+                    }
                     return this.airportService.getAirportHistory(icao, date).pipe(
                         tap((history) => {
                             this.airportHistory.set(history);

@@ -10,6 +10,8 @@ describe('AirportNavListItem', () => {
     let fixture: ComponentFixture<AirportNavListItem>;
     const airport: AirportSummary = {
         icao: 'EHAM',
+        source: 'KNMI',
+        hasHistory: true,
         meteoCondition: MeteoCondition.Vmc,
         lastUpdated: new Date(),
         latestWeather: {

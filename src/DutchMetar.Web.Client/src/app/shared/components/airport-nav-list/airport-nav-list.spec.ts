@@ -12,6 +12,8 @@ describe('AirportNavList', () => {
     let currentAirport: Subject<AirportSummary>;
     const schiphol: AirportSummary = {
         icao: 'EHAM',
+        source: 'KNMI',
+        hasHistory: true,
         meteoCondition: MeteoCondition.Vmc,
         lastUpdated: new Date(),
     };

@@ -37,11 +37,13 @@ export class History {
     protected readonly airportDetails = signal<AirportSummary>({
         name: '',
         icao: '',
+        source: '',
+        hasHistory: false,
         lastUpdated: new Date(),
         meteoCondition: MeteoCondition.None,
     });
     protected readonly refreshToken = signal(0);
-    protected readonly tabLoadingStatus = signal<LoadingStatus>('loading');
+    protected readonly tabLoadingStatus = signal<LoadingStatus>('success');
     protected readonly isRefreshDisabled$: Observable<boolean>;
 
     private readonly route = inject(ActivatedRoute);
@@ -69,7 +71,12 @@ export class History {
 
         this.airportService.currentAirport$
             .pipe(takeUntilDestroyed())
-            .subscribe((airport) => this.airportDetails.set(airport));
+            .subscribe((airport) => {
+                this.airportDetails.set(airport);
+                if (!airport.hasHistory) {
+                    this.tabLoadingStatus.set('success');
+                }
+            });
     }
 
     protected async returnToAirport(): Promise<void> {

@@ -30,7 +30,7 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<DutchMetarContext>();
 builder.Services.AddDutchMetarDatabaseContext(builder.Configuration);
 builder.Services.AddDistributedCache(builder.Configuration, builder.Environment);
-builder.Services.AddAirportSummaryFeature();
+builder.Services.AddAirportSummaryFeature(builder.Configuration);
 builder.Services.AddAirportDayHistoryFeature();
 builder.Services.AddMetarHistoryFeature();
 builder.Services.AddTafHistoryFeature();

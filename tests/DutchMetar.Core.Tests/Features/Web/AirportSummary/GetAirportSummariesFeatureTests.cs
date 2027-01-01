@@ -1,6 +1,9 @@
 using DutchMetar.Core.Domain.Entities;
 using DutchMetar.Core.Domain.Enums;
 using DutchMetar.Core.Features.Web.AirportSummary;
+using DutchMetar.Core.Features.Web.AirportSummary.Infrastructure.Interfaces;
+using DutchMetar.Core.Features.Web.AirportSummary.Infrastructure.Options;
+using DutchMetar.Core.Features.Web.AirportSummary.Models;
 using DutchMetar.Core.Helpers.Enums;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
@@ -107,6 +110,8 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
         var summary = Assert.Single(result);
         Assert.Equal("EHAM", summary.Icao);
         Assert.Equal("Schiphol", summary.Name);
+        Assert.Equal("KNMI", summary.Source);
+        Assert.True(summary.HasHistory);
         Assert.Equal(latestMetar.LastUpdatedAt, summary.LastUpdated);
         Assert.Equal(MetarMeteoCondition.Imc, summary.MeteoCondition);
         Assert.NotNull(summary.LatestWeather);
@@ -280,13 +285,57 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
         Assert.Equal("EHAM METAR", summary.LatestWeather!.RawMetar);
     }
 
-    private GetAirportSummariesFeature CreateFeature(IDistributedCache? cache = null)
+    [Fact]
+    public async Task GetAirportSummariesAsync_WithExternalSummaries_PrefersLocalAndAddsMissingStations()
+    {
+        var external = Substitute.For<IAviationWeatherRepository>();
+        var airport = new Airport { Icao = "EHWO", Name = "Woensdrecht" };
+        Context.Metars.Add(new Metar { Airport = airport, RawMetar = "LOCAL METAR", IssuedAt = DateTimeOffset.UtcNow });
+        await Context.SaveChangesAsync();
+        external.GetAirportSummariesAsync().Returns(
+        [
+            new SingleAirportSummary { Id = Guid.NewGuid(), Icao = "ehwo", Source = "AviationWeather.gov" },
+            new SingleAirportSummary { Id = Guid.NewGuid(), Icao = "EHDL", Source = "AviationWeather.gov" }
+        ]);
+        var feature = CreateFeature(external: external, externalEnabled: true);
+
+        var result = (await feature.GetAirportSummariesAsync()).ToArray();
+
+        Assert.Equal(["EHDL", "EHWO"], result.Select(x => x.Icao));
+        Assert.Equal("AviationWeather.gov", result[0].Source);
+        Assert.False(result[0].HasHistory);
+        Assert.Equal("KNMI", result[1].Source);
+        Assert.True(result[1].HasHistory);
+        Assert.Equal("LOCAL METAR", result[1].LatestWeather!.RawMetar);
+    }
+
+    [Fact]
+    public async Task GetAirportSummariesAsync_WhenExternalDisabled_ReturnsOnlyLocalWithoutCallingExternal()
+    {
+        var external = Substitute.For<IAviationWeatherRepository>();
+        var airport = new Airport { Icao = "EHAM", Name = "Schiphol" };
+        Context.Metars.Add(new Metar { Airport = airport, RawMetar = "EHAM METAR", IssuedAt = DateTimeOffset.UtcNow });
+        await Context.SaveChangesAsync();
+        var feature = CreateFeature(external: external);
+
+        var result = await feature.GetAirportSummariesAsync();
+
+        Assert.Equal("EHAM", Assert.Single(result).Icao);
+        await external.DidNotReceive().GetAirportSummariesAsync();
+    }
+
+    private GetAirportSummariesFeature CreateFeature(
+        IDistributedCache? cache = null,
+        IAviationWeatherRepository? external = null,
+        bool externalEnabled = false)
     {
         cache ??= new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
 
         return new GetAirportSummariesFeature(
             Context,
             cache,
-            Substitute.For<ILogger<GetAirportSummariesFeature>>());
+            Substitute.For<ILogger<GetAirportSummariesFeature>>(),
+            external ?? Substitute.For<IAviationWeatherRepository>(),
+            Options.Create(new AviationWeatherApiOptions { Enabled = externalEnabled }));
     }
 }

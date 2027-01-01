@@ -2,9 +2,9 @@
     <div class="page-header">
         <div class="page-header-subtitle">
             @if (airport().lastUpdated) {
-                <span>Source: KNMI (Last update at {{ airport().lastUpdated | date: 'HH:mm' : 'UTC' }}z)</span>
+                <span>Source: {{ airport().source }} (Last update at {{ airport().lastUpdated | date: 'HH:mm' : 'UTC' }}z)</span>
             } @else {
-                <span>Source: KNMI</span>
+                <span>Source: {{ airport().source }}</span>
             }
         </div>
         <div>

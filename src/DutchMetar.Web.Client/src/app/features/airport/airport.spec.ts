@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BehaviorSubject, of, Subject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { AirportService } from '../../shared/services/airport-service';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { Airport } from './airport';
@@ -10,6 +10,7 @@ import { AirportDayHistory } from '../../shared/models/airport/airport-day-histo
 import { MeteoCondition } from '../../shared/types/meteo-condition';
 import { StatusDisplay } from '../../shared/components/status-display/status-display';
 import { LoadingStatus } from '../../shared/types/status';
+import { AirportSummary } from '../../shared/models/airport/airport-summary';
 
 describe('Airport', () => {
     let component: Airport;
@@ -17,6 +18,7 @@ describe('Airport', () => {
     let params: BehaviorSubject<{ icao: string }>;
     let requests: Subject<AirportDayHistory>[];
     let airportLoadingStatus: BehaviorSubject<LoadingStatus>;
+    let currentAirport: BehaviorSubject<AirportSummary>;
     let service: {
         currentAirport$: AirportService['currentAirport$'];
         loadingStatus$: AirportService['loadingStatus$'];
@@ -57,15 +59,20 @@ describe('Airport', () => {
         params = new BehaviorSubject({ icao: 'EHAM' });
         requests = [];
         airportLoadingStatus = new BehaviorSubject<LoadingStatus>('success');
+        currentAirport = new BehaviorSubject<AirportSummary>({
+            name: 'Schiphol',
+            icao: 'EHAM',
+            source: 'KNMI',
+            hasHistory: true,
+            meteoCondition: MeteoCondition.None,
+            lastUpdated: new Date(),
+        });
         service = {
-            currentAirport$: of({
-                name: 'Schiphol',
-                icao: 'EHAM',
-                meteoCondition: MeteoCondition.None,
-                lastUpdated: new Date(),
-            }),
+            currentAirport$: currentAirport.asObservable(),
             loadingStatus$: airportLoadingStatus,
-            setCurrentAirport: vi.fn(),
+            setCurrentAirport: vi.fn((icao) => {
+                currentAirport.next({ ...currentAirport.value, icao });
+            }),
             initializeAirports: vi.fn(),
             getAirportHistory: vi.fn(() => {
                 const request = new Subject<AirportDayHistory>();
@@ -112,6 +119,25 @@ describe('Airport', () => {
         );
         expect(historyStatus().status()).toBe('loading');
         expect(fixture.nativeElement.textContent).toContain('Retrieving history');
+    });
+
+    it('clears and skips history for an external-only airport', async () => {
+        const previousRequest = requests[0];
+        currentAirport.next({
+            ...currentAirport.value,
+            icao: 'EHWO',
+            source: 'AviationWeather.gov',
+            hasHistory: false,
+        });
+        params.next({ icao: 'EHWO' });
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(previousRequest.observed).toBe(false);
+        expect(service.getAirportHistory).toHaveBeenCalledTimes(1);
+        expect(fixture.nativeElement.textContent).not.toContain('Historical Data');
+        finishRefreshDelay();
+        expect(refreshButton().disabled).toBe(false);
     });
 
     it('passes retrieved history to the child and displays it inside the status wrapper', () => {

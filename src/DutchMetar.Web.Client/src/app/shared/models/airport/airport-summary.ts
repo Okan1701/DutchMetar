@@ -5,6 +5,8 @@ import { AirportForecast } from './airport-forecast';
 export type AirportSummary = {
     icao: string;
     name?: string;
+    source: string;
+    hasHistory: boolean;
     lastUpdated: Date;
     latestWeather?: AirportCurrentMetar;
     latestForecast?: AirportForecast;

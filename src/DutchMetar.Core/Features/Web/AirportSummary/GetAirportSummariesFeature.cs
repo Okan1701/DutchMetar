@@ -1,4 +1,6 @@
 ﻿using DutchMetar.Core.Domain.Entities;
+using DutchMetar.Core.Features.Web.AirportSummary.Infrastructure.Interfaces;
+using DutchMetar.Core.Features.Web.AirportSummary.Infrastructure.Options;
 using DutchMetar.Core.Features.Web.AirportSummary.Interfaces;
 using DutchMetar.Core.Features.Web.AirportSummary.Models;
 using DutchMetar.Core.Helpers;
@@ -7,31 +9,58 @@ using DutchMetar.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace DutchMetar.Core.Features.Web.AirportSummary;
 
 public class GetAirportSummariesFeature : IGetAirportSummariesFeature
 {
+    private const string CacheKey = "Airport:LocalSummary:v2";
+
     private readonly DutchMetarContext _dbContext;
     private readonly IDistributedCache _cache;
     private readonly ILogger<GetAirportSummariesFeature> _logger;
+    private readonly IAviationWeatherRepository _aviationWeatherRepository;
+    private readonly AviationWeatherApiOptions _options;
 
     private readonly DistributedCacheEntryOptions _cacheOptions = new()
     {
         AbsoluteExpirationRelativeToNow = new TimeSpan(0, 1, 0)
     };
     
-    public GetAirportSummariesFeature(DutchMetarContext dbContext, IDistributedCache cache, ILogger<GetAirportSummariesFeature> logger)
+    public GetAirportSummariesFeature(
+        DutchMetarContext dbContext,
+        IDistributedCache cache,
+        ILogger<GetAirportSummariesFeature> logger,
+        IAviationWeatherRepository aviationWeatherRepository,
+        IOptions<AviationWeatherApiOptions> options)
     {
         _dbContext = dbContext;
         _cache = cache;
         _logger = logger;
+        _aviationWeatherRepository = aviationWeatherRepository;
+        _options = options.Value;
     }
 
     public async Task<ICollection<SingleAirportSummary>> GetAirportSummariesAsync()
     {
+        var local = await GetLocalAirportSummariesAsync();
+        if (!_options.Enabled)
+        {
+            return local;
+        }
+
+        var external = await _aviationWeatherRepository.GetAirportSummariesAsync();
+        return local.Concat(external)
+            .DistinctBy(x => x.Icao, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(x => x.Icao, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
+    private async Task<ICollection<SingleAirportSummary>> GetLocalAirportSummariesAsync()
+    {
         var existingCachedData = await _cache.TryGetJsonAsync<SingleAirportSummary[]>(
-            CacheConstants.AirportCacheKey,
+            CacheKey,
             _logger);
         if (existingCachedData != null)
         {
@@ -67,6 +96,8 @@ public class GetAirportSummariesFeature : IGetAirportSummariesFeature
                 Id = Guid.NewGuid(),
                 Icao = airport.Icao,
                 Name = airport.Name,
+                Source = "KNMI",
+                HasHistory = true,
                 MeteoCondition = MeteoConditionsHelper.GetMeteoCondition(latestMetar),
                 LatestWeather = MapMetarEntityToModel(latestMetar)
             };
@@ -84,7 +115,7 @@ public class GetAirportSummariesFeature : IGetAirportSummariesFeature
         }).ToArray();
 
         await _cache.TrySetJsonAsync(
-            CacheConstants.AirportCacheKey,
+            CacheKey,
             mappedAirports,
             _cacheOptions,
             _logger);

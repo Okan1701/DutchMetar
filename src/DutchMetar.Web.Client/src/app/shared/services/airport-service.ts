@@ -31,6 +31,8 @@ export class AirportService {
                     ({
                         icao: '',
                         name: '',
+                        source: '',
+                        hasHistory: false,
                         meteoCondition: MeteoCondition.None,
                         lastUpdated: new Date(),
                     } as AirportSummary)

@@ -10,6 +10,10 @@ public class SingleAirportSummary
 
     public string? Name { get; set; }
 
+    public string Source { get; set; } = string.Empty;
+
+    public bool HasHistory { get; set; }
+
     public DateTimeOffset LastUpdated { get; set; } = DateTimeOffset.MinValue;
 
     public AirportCurrentMetar? LatestWeather { get; set; }
