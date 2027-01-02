@@ -32,7 +32,6 @@
 
 .title {
     font-size: var(--mat-list-list-item-label-text-size, var(--mat-sys-body-large-size));
-    margin-bottom: 10px;
 }
 
 .active {
@@ -56,4 +55,23 @@
 
 .marginal {
     color: yellow;
+}
+
+.main-content {
+    line-height: 16px;
+}
+
+.name-block {
+    margin-bottom: 10px;
+}
+
+.gray {
+    color: gray;
+}
+
+.icon-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
 }

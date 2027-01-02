@@ -6,16 +6,25 @@
     [routerLink]="['/airport/', item.icao]"
 >
     <div class="airport-item-content">
-        <div>
+        <div class="icon-content">
             <mat-icon
                 [class.vmc]="item.meteoCondition === MeteoCondition.Vmc"
                 [class.imc]="item.meteoCondition === MeteoCondition.Imc"
                 [class.marginal]="item.meteoCondition === MeteoCondition.Marginal"
                 >circle</mat-icon
             >
+            @if (item.hasHistory) {
+                <mat-icon matTooltip="History available" class="gray">history</mat-icon>
+            }
         </div>
-        <div>
-            <div class="title">{{ item.icao }}</div>
+        <div class="main-content">
+            @let lowestCeiling = getLowestCeiling(item.latestWeather?.ceilings);
+            <div class="name-block">
+                <div class="title">{{ item.icao }}</div>
+                @if (item.name) {
+                    <div class="gray">{{ item.name }}</div>
+                }
+            </div>
             @if (item.latestWeather?.issuedAt) {
                 <div>Issued at {{ item.latestWeather.issuedAt | date: 'HH:mm' : 'UTC' }}Z</div>
             }
@@ -24,6 +33,9 @@
                     Wind {{ item.latestWeather.windDirection | heading }}° at
                     {{ item.latestWeather.windSpeedKnots }}kt
                 </div>
+            }
+            @if (lowestCeiling) {
+                <div>{{ lowestCeiling.type | ceilingtype }} {{ lowestCeiling.height | number }} ft</div>
             }
         </div>
         <div class="badges">
