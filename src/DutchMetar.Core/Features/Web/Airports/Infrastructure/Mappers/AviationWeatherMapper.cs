@@ -73,8 +73,81 @@ public static class AviationWeatherMapper
         };
     }
 
+    public static AirportForecast Map(AviationWeatherTaf report)
+    {
+        if (string.IsNullOrWhiteSpace(report.Icao) || string.IsNullOrWhiteSpace(report.RawTaf))
+        {
+            throw new JsonException("AviationWeather returned a TAF without a valid station or raw forecast.");
+        }
+
+        var qualifiers = report.RawTaf.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return new AirportForecast
+        {
+            RawTaf = report.RawTaf,
+            IssuedAt = report.IssueTime ?? DateTimeOffset.MinValue,
+            ValidFrom = ReadUnixTime(report.ValidTimeFrom),
+            ValidTo = ReadUnixTime(report.ValidTimeTo),
+            IsAmended = qualifiers.Contains("AMD"),
+            IsCorrected = qualifiers.Contains("COR"),
+            IsNil = qualifiers.Contains("NIL"),
+            Forecasts = (report.Forecasts ?? []).Select(segment => new AirportForecastDetail
+            {
+                IsHeaderSegment = string.IsNullOrWhiteSpace(segment.ChangeIndicator),
+                ForecastType = ReadForecastType(segment.ChangeIndicator),
+                ProbabilityPercent = segment.ProbabilityPercent,
+                ValidFrom = ReadUnixTime(segment.ValidFrom),
+                ValidTo = ReadUnixTime(segment.ValidTo),
+                IsCavok = (segment.Clouds ?? []).Any(x => x.Cover == "CAVOK") ||
+                          HasWeatherToken(segment.WeatherTokens, "CAVOK"),
+                NoCloudsDetected = (segment.Clouds ?? []).Any(x => x.Cover is "NCD" or "NSC" or "SKC" or "CLR"),
+                WindDirection = ReadInteger(segment.WindDirection),
+                WindSpeedKnots = segment.WindSpeed,
+                WindSpeedGustsKnots = segment.WindGust,
+                VisibilityMeters = ReadVisibility(segment.Visibility),
+                WeatherTokens = segment.WeatherTokens,
+                Ceilings = (segment.Clouds ?? [])
+                    .Where(x => x.Base.HasValue)
+                    .Select(x => new AirportForecastCeiling
+                    {
+                        Type = ReadCloudLayerType(x.Cover),
+                        Height = x.Base!.Value,
+                        IsCumulonimbus = x.Type == "CB"
+                    })
+                    .ToArray()
+            }).ToArray()
+        };
+    }
+
     private static int? ReadInteger(JsonElement value) =>
         value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var result) ? result : null;
+
+    private static DateTimeOffset? ReadUnixTime(long? value) =>
+        value is >= -62135596800 and <= 253402300799
+            ? DateTimeOffset.FromUnixTimeSeconds(value.Value)
+            : null;
+
+    private static TafForecastType ReadForecastType(string? value) => value?.ToUpperInvariant() switch
+    {
+        "TEMPO" => TafForecastType.Tempo,
+        "BECMG" => TafForecastType.Becoming,
+        "FM" => TafForecastType.From,
+        _ => TafForecastType.None
+    };
+
+    private static CloudLayerType ReadCloudLayerType(string? value) => value switch
+    {
+        "FEW" => CloudLayerType.Few,
+        "SCT" => CloudLayerType.Scattered,
+        "BKN" => CloudLayerType.Broken,
+        "OVC" => CloudLayerType.Overcast,
+        _ => CloudLayerType.Other
+    };
+
+    private static bool HasWeatherToken(string? tokens, string expected) =>
+        tokens?.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Contains(expected, StringComparer.OrdinalIgnoreCase) == true;
 
     private static int? ReadVisibility(JsonElement value)
     {

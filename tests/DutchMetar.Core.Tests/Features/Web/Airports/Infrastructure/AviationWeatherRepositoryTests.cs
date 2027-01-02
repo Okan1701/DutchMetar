@@ -33,6 +33,19 @@ public class AviationWeatherRepositoryTests
             new AviationWeatherMetar { Icao = "ehwo", RawObservation = "OLDER", ObservationTime = report.ObservationTime - 3600 },
             report
         ]);
+                client.GetTafsAsync(Arg.Any<IReadOnlyCollection<string>>()).Returns(
+                [
+                        JsonSerializer.Deserialize<AviationWeatherTaf>(
+                                """
+                                {"icaoId":"EHWO","name":"Woensdrecht","issueTime":"2026-12-30T19:00:00Z",
+                                 "validTimeFrom":1798657200,"validTimeTo":1798761600,
+                                 "rawTAF":"TAF EHWO 301900Z 3020/3120 26010KT 9999 SCT020 TEMPO 3020/3102 5000 SHRA",
+                                 "fcsts":[
+                                     {"timeFrom":1798657200,"timeTo":1798700400,"fcstChange":null,"wdir":260,"wspd":10,"visib":"6+","clouds":[{"cover":"SCT","base":2000}]},
+                                     {"timeFrom":1798657200,"timeTo":1798700400,"fcstChange":"TEMPO","probability":30,"wdir":300,"wspd":12,"visib":3.73,"wxString":"SHRA","clouds":[{"cover":"BKN","base":1000,"type":"CB"}]}
+                                 ]}
+                                """)!
+                ]);
         var repository = CreateRepository(client, cache);
 
         var summary = Assert.Single(await repository.GetAirportSummariesAsync());
@@ -42,7 +55,6 @@ public class AviationWeatherRepositoryTests
         Assert.Equal(summary.Icao, cached.Icao);
         Assert.Equal("AviationWeather.gov", summary.Source);
         Assert.False(summary.HasHistory);
-        Assert.Null(summary.LatestForecast);
         Assert.Equal(MetarMeteoCondition.Imc, summary.MeteoCondition);
         var weather = Assert.IsType<DutchMetar.Core.Features.Web.Airports.Models.AirportCurrentMetar>(summary.LatestWeather);
         Assert.Equal("METAR EHWO AUTO CAVOK", weather.RawMetar);
@@ -57,7 +69,22 @@ public class AviationWeatherRepositoryTests
         Assert.Equal(998, weather.AltimeterValue);
         Assert.Equal(CloudLayerType.Broken, Assert.Single(weather.Ceilings).Type);
         Assert.Equal(900, Assert.Single(weather.Ceilings).Height);
+        var forecast = summary.LatestForecast!;
+        Assert.Equal("TAF EHWO 301900Z 3020/3120 26010KT 9999 SCT020 TEMPO 3020/3102 5000 SHRA", forecast.RawTaf);
+        Assert.Equal(DateTimeOffset.Parse("2026-12-30T19:00:00Z"), forecast.IssuedAt);
+        Assert.Equal(2, forecast.Forecasts.Count);
+        var initialForecast = forecast.Forecasts.First();
+        Assert.True(initialForecast.IsHeaderSegment);
+        var tempoForecast = forecast.Forecasts.Last();
+        Assert.Equal(TafForecastType.Tempo, tempoForecast.ForecastType);
+        Assert.Equal(30, tempoForecast.ProbabilityPercent);
+        Assert.Equal("SHRA", tempoForecast.WeatherTokens);
+        Assert.Equal(CloudLayerType.Broken, Assert.Single(tempoForecast.Ceilings).Type);
+        Assert.True(tempoForecast.Ceilings.Single().IsCumulonimbus);
+        Assert.Equal(1000, tempoForecast.Ceilings.Single().Height);
         await client.Received(1).GetMetarsAsync(Arg.Is<IReadOnlyCollection<string>>(
+            stations => stations.SequenceEqual(Constants.AviationWeatherStationIcaos)));
+        await client.Received(1).GetTafsAsync(Arg.Is<IReadOnlyCollection<string>>(
             stations => stations.SequenceEqual(Constants.AviationWeatherStationIcaos)));
     }
 
@@ -101,6 +128,23 @@ public class AviationWeatherRepositoryTests
     }
 
     [Fact]
+    public async Task GetAirportSummariesAsync_WhenTafRequestFails_StillReturnsMetarSummaries()
+    {
+        var client = Substitute.For<IAviationWeatherClient>();
+        client.GetMetarsAsync(Arg.Any<IReadOnlyCollection<string>>()).Returns(
+            [new AviationWeatherMetar { Icao = "EHDL", RawObservation = "METAR EHDL", ObservationTime = 1798658700 }]);
+        client.GetTafsAsync(Arg.Any<IReadOnlyCollection<string>>())
+            .Returns<AviationWeatherTaf[]>(_ => throw new HttpRequestException("TAF service unavailable"));
+        var cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
+
+        var summary = Assert.Single(await CreateRepository(client, cache).GetAirportSummariesAsync());
+
+        Assert.Equal("EHDL", summary.Icao);
+        Assert.Equal("METAR EHDL", summary.LatestWeather!.RawMetar);
+        Assert.Null(summary.LatestForecast);
+    }
+
+    [Fact]
     public async Task GetAirportSummariesAsync_OnFailure_RetriesNextRequestAndCachesForFiveMinutes()
     {
         var client = Substitute.For<IAviationWeatherClient>();
@@ -128,7 +172,7 @@ public class AviationWeatherRepositoryTests
     {
         var handler = new StubHandler();
         using var client = new HttpClient(handler) { BaseAddress = new Uri("https://aviationweather.gov/") };
-        var api = new AviationWeatherClient(client);
+        var api = new AviationWeatherClient(client, Substitute.For<ILogger<AviationWeatherClient>>());
 
         var result = await api.GetMetarsAsync(["KJFK", "KLAX"]);
 
@@ -137,6 +181,42 @@ public class AviationWeatherRepositoryTests
         Assert.Contains("KJFK", query);
         Assert.Contains("KLAX", query);
         Assert.DoesNotContain("EHWO", query);
+    }
+
+    [Fact]
+    public async Task GetTafsAsync_WithNoContent_RequestsTheTafEndpointForSelectedStations()
+    {
+        var handler = new StubHandler();
+        using var client = new HttpClient(handler) { BaseAddress = new Uri("https://aviationweather.gov/") };
+        var api = new AviationWeatherClient(client, Substitute.For<ILogger<AviationWeatherClient>>());
+
+        var result = await api.GetTafsAsync(["EHAM", "EHWO"]);
+
+        Assert.Empty(result);
+        Assert.Contains("/api/data/taf", handler.RequestUri!.AbsolutePath);
+        Assert.Contains("EHAM", handler.RequestUri.Query);
+        Assert.Contains("EHWO", handler.RequestUri.Query);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.BadGateway, "{\"status\":\"error\",\"error\":\"upstream failed\"}", "upstream failed")]
+    [InlineData(HttpStatusCode.BadGateway, "unparseable response", "unparseable response")]
+    public async Task GetMetarsAsync_WithErrorResponse_LogsStatusCodeAndError(
+        HttpStatusCode statusCode,
+        string responseBody,
+        string expectedError)
+    {
+        var handler = new StubHandler(statusCode, responseBody);
+        using var client = new HttpClient(handler) { BaseAddress = new Uri("https://aviationweather.gov/") };
+        var logger = new RecordingLogger<AviationWeatherClient>();
+        var api = new AviationWeatherClient(client, logger);
+
+        var exception = await Assert.ThrowsAsync<HttpRequestException>(() => api.GetMetarsAsync(["EHAM"]));
+
+        Assert.Equal(statusCode, exception.StatusCode);
+        var log = Assert.Single(logger.Messages);
+        Assert.Contains(((int)statusCode).ToString(), log);
+        Assert.Contains(expectedError, log);
     }
 
     private static AviationWeatherRepository CreateRepository(
@@ -150,12 +230,45 @@ public class AviationWeatherRepositoryTests
 
     private sealed class StubHandler : HttpMessageHandler
     {
+        private readonly HttpStatusCode _statusCode;
+        private readonly string? _responseBody;
+
+        public StubHandler(
+            HttpStatusCode statusCode = HttpStatusCode.NoContent,
+            string? responseBody = null)
+        {
+            _statusCode = statusCode;
+            _responseBody = responseBody;
+        }
+
         public Uri? RequestUri { get; private set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             RequestUri = request.RequestUri;
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+            return Task.FromResult(new HttpResponseMessage(_statusCode)
+            {
+                Content = _responseBody is null ? null : new StringContent(_responseBody)
+            });
+        }
+    }
+
+    private sealed class RecordingLogger<T> : ILogger<T>
+    {
+        public List<string> Messages { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            Messages.Add(formatter(state, exception));
         }
     }
 }

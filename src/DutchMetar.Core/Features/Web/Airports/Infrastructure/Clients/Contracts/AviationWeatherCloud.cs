@@ -9,4 +9,7 @@ public class AviationWeatherCloud
 
     [JsonPropertyName("base")]
     public int? Base { get; set; }
+
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
 }

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using DutchMetar.Core.Features.Web.Airports.Infrastructure.Clients;
+using DutchMetar.Core.Features.Web.Airports.Infrastructure.Clients.Contracts;
 using DutchMetar.Core.Features.Web.Airports.Infrastructure.Mappers;
 using DutchMetar.Core.Features.Web.Airports.Models;
 using DutchMetar.Core.Infrastructure.Cache;
@@ -56,11 +57,33 @@ public class AviationWeatherRepository : IAirportSummaryRepository
             try
             {
                 var reports = await _client.GetMetarsAsync(Constants.AviationWeatherStationIcaos);
-                var summaries = reports
+                var airports = reports
                     .Select(AviationWeatherMapper.Map)
                     .OrderByDescending(x => x.LatestWeather!.IssuedAt)
                     .DistinctBy(x => x.Icao, StringComparer.OrdinalIgnoreCase)
-                    .ToArray();
+                    .ToDictionary(x => x.Icao, StringComparer.OrdinalIgnoreCase);
+
+                var tafReports = await GetTafsOrEmptyAsync();
+                foreach (var report in tafReports.OrderByDescending(x => x.IssueTime))
+                {
+                    try
+                    {
+                        if (string.IsNullOrWhiteSpace(report.Icao) ||
+                            !airports.TryGetValue(report.Icao, out var airport) ||
+                            airport.LatestForecast != null)
+                        {
+                            continue;
+                        }
+
+                        airport.LatestForecast = AviationWeatherMapper.Map(report);
+                    }
+                    catch (Exception ex) when (ex is JsonException or OverflowException)
+                    {
+                        _logger.LogWarning(ex, "Could not map AviationWeather TAF for station {Icao}.", report.Icao);
+                    }
+                }
+
+                var summaries = airports.Values.ToArray();
                 await _cache.TrySetJsonAsync(CacheConstants.AirportAviationWeatherCacheKey, summaries, CacheOptions, _logger);
                 return summaries;
             }
@@ -73,6 +96,19 @@ public class AviationWeatherRepository : IAirportSummaryRepository
         finally
         {
             _cacheLock.Semaphore.Release();
+        }
+    }
+
+    private async Task<AviationWeatherTaf[]> GetTafsOrEmptyAsync()
+    {
+        try
+        {
+            return await _client.GetTafsAsync(Constants.AviationWeatherStationIcaos) ?? [];
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or OverflowException)
+        {
+            _logger.LogWarning(ex, "Could not retrieve AviationWeather TAFs; returning METAR summaries without forecasts.");
+            return [];
         }
     }
 }
