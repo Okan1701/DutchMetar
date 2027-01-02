@@ -28,10 +28,12 @@ describe('History', () => {
         }).compileComponents();
 
         TestBed.inject(AirportService).initializeAirports();
-        TestBed.inject(HttpTestingController).expectOne('/api/airport').flush([
-            { icao: 'EHAM', name: 'Schiphol', source: 'KNMI', hasHistory: true },
-            { icao: 'EHWO', name: 'Woensdrecht', source: 'AviationWeather.gov', hasHistory: false },
-        ]);
+        TestBed.inject(HttpTestingController).expectOne('/api/airport').flush({
+            airports: [
+                { icao: 'EHAM', name: 'Schiphol', source: 'KNMI', hasHistory: true },
+                { icao: 'EHWO', name: 'Woensdrecht', source: 'AviationWeather.gov', hasHistory: false },
+            ],
+        });
         fixture = TestBed.createComponent(History);
         component = fixture.componentInstance;
         await fixture.whenStable();

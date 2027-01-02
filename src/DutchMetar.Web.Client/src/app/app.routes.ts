@@ -1,7 +1,5 @@
 import { Routes } from '@angular/router';
 import { Home } from "./features/home/home";
-import { Airport } from './features/airport/airport';
-import { History } from './features/history/history';
 
 export const routes: Routes = [
     {
@@ -10,10 +8,10 @@ export const routes: Routes = [
     },
     {
         path: 'airport/:icao',
-        component: Airport,
+        loadComponent: () => import('./features/airport/airport').then((m) => m.Airport),
     },
     {
         path: 'history/:icao',
-        component: History,
+        loadComponent: () => import('./features/history/history').then((m) => m.History),
     },
 ];

@@ -1,5 +1,5 @@
 import { Component, computed, HostListener, signal, ViewChild } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
@@ -23,7 +23,6 @@ const MOBILE_WIDTH_BREAKPOINT = 786;
         MatIconModule,
         Bootstrap,
         AirportNavList,
-        RouterLink,
         MatIconButton,
         NgOptimizedImage,
         UtcClock,

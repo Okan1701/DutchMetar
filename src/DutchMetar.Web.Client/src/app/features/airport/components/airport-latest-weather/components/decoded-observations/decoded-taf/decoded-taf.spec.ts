@@ -66,6 +66,12 @@ describe('DecodedTaf', () => {
     });
 
     it('renders the overall forecast validity period in UTC', () => {
+        fixture.componentRef.setInput(
+            'airportDetails',
+            createAirportDetails([createForecastDetail(true)]),
+        );
+        fixture.detectChanges();
+
         expect(element.querySelectorAll('.header')[1]?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
             'Valid from 12/12 12:00z to 13/12 12:00z.',
         );
