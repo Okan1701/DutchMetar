@@ -54,6 +54,8 @@ When writing unit tests, adhere to the following rules unless overriden in the u
 - Do not write tests for code in `DutchMetar.Tools.*` projects.
 - Always have a clear scope when generating unit tests. If the user did not provide a clear scope, ask for it if able.
 - Always write tests cases for observable behavior. Do not write tests for implementation details
+- Keep tests proportional to the risk and behavior being changed. For straightforward UI or presentation changes, do not add tests solely for hardcoded labels, exact markup, CSS classes, borders, colors, or spacing unless those are an explicit contract or regression requirement; prefer visual review and a relevant build check.
+- Combine related scenarios when possible and avoid redundant tests that assert the same behavior.
 - Avoid testing builtin or external frameworks. Assume that they work
 - When mocking dependencies, always do the least amount of mocking. Do not overengineer it. Keep it simple.
 - Do not overengineer the test cases. The fewer tests the better. 

@@ -1,18 +1,48 @@
-@let airportItems = airportItems$ | async;
+@let featuresAirportItems = featuresAirportItems$ | async;
+@let otherAirportItems = otherAirportItems$ | async;
 <div>
     <mat-form-field class="search-form-field" subscriptSizing="dynamic">
         <mat-label>Search Airport</mat-label>
         <input (input)="onSearchValueChange($event)" placeholder="EHXX" matInput />
         <mat-icon matIconSuffix>search</mat-icon>
     </mat-form-field>
-    @for (item of airportItems; track $index) {
-        @if ($index > 1) {
-            <mat-divider></mat-divider>
-        }
-        <app-airport-nav-list-item
-            [airport]="item.airport"
-            [active]="item.active"
-            (click)="airportSelected.emit()"
-        ></app-airport-nav-list-item>
+    @if (featuresAirportItems?.length) {
+        <mat-expansion-panel class="airport-section" expanded>
+            <mat-expansion-panel-header>
+                <mat-panel-title matTooltip="Featured stations are backed by data directly from KNMI." class="section-title">
+                    Featured Stations
+                    <app-badge [slim]="true" type="primary">{{ featuresAirportItems?.length }}</app-badge>
+                </mat-panel-title>
+            </mat-expansion-panel-header>
+            @for (item of featuresAirportItems; track item.airport.icao; let last = $last) {
+                <app-airport-nav-list-item
+                    [class.last-airport-item]="last"
+                    [airport]="item.airport"
+                    [active]="item.active"
+                    (click)="airportSelected.emit()"
+                ></app-airport-nav-list-item>
+            }
+        </mat-expansion-panel>
+    }
+    @if (featuresAirportItems?.length && otherAirportItems?.length) {
+        <br/>
+    }
+    @if (otherAirportItems?.length) {
+        <mat-expansion-panel class="airport-section" expanded>
+            <mat-expansion-panel-header>
+                <mat-panel-title matTooltip="Data for these stations might be limited." class="section-title">
+                    Other Stations
+                    <app-badge [slim]="true" type="primary">{{ otherAirportItems?.length }}</app-badge>
+                </mat-panel-title>
+            </mat-expansion-panel-header>
+            @for (item of otherAirportItems; track item.airport.icao; let last = $last) {
+                <app-airport-nav-list-item
+                    [class.last-airport-item]="last"
+                    [airport]="item.airport"
+                    [active]="item.active"
+                    (click)="airportSelected.emit()"
+                ></app-airport-nav-list-item>
+            }
+        </mat-expansion-panel>
     }
 </div>
