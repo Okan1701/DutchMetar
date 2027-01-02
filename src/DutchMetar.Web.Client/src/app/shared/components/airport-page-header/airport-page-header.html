@@ -8,9 +8,9 @@
             }
         </div>
         <div>
-            <h1 class="page-header-title">{{ airport().icao }}</h1>
+            <h1 class="page-header-title uppercase">{{ airport().icao }}</h1>
             @if (airport().name) {
-                <div>{{ airport().name }}</div>
+                <div class="uppercase">{{ airport().name }}</div>
             }
         </div>
         <div class="page-header-title">
