@@ -1,6 +1,7 @@
 ﻿import { Injectable } from '@angular/core';
 import { BehaviorSubject, combineLatestWith, map, Observable } from 'rxjs';
 import { AirportSummary } from '../models/airport/airport-summary';
+import { AirportsResult } from '../models/airport/airports-result';
 import { LoadingStatus } from '../types/status';
 import { HttpClient } from '@angular/common/http';
 import { AirportDayHistory } from '../models/airport/airport-day-history';
@@ -47,9 +48,9 @@ export class AirportService {
 
     public initializeAirports(): void {
         this.loadingStatusSubject.next('loading');
-        this.httpClient.get<AirportSummary[]>(this.airportsEndpoint).subscribe({
-            next: (airports) => {
-                this.airportsSubject.next(airports);
+        this.httpClient.get<AirportsResult>(this.airportsEndpoint).subscribe({
+            next: (result) => {
+                this.airportsSubject.next(result.airports);
                 this.loadingStatusSubject.next('success');
             },
             error: (err) => {

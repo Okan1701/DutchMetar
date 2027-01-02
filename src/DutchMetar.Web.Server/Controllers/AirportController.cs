@@ -1,5 +1,5 @@
 ﻿using DutchMetar.Core.Features.Web.AirportPerDayHistory.Interfaces;
-using DutchMetar.Core.Features.Web.AirportSummary.Interfaces;
+using DutchMetar.Core.Features.Web.Airports.Interfaces;
 using DutchMetar.Web.Server.Constants;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,19 +9,19 @@ namespace DutchMetar.Web.Server.Controllers;
 [Route(EndpointConstants.AirportEndpoint)]
 public class AirportController : ControllerBase
 {
-    private readonly IGetAirportSummariesFeature _getAirportSummariesFeature;
+    private readonly IGetAirportsFeature _getAirportsFeature;
     private readonly IGetAirportDayHistoryFeature _getAirportDayHistoryFeature;
 
-    public AirportController(IGetAirportSummariesFeature getAirportSummariesFeature, IGetAirportDayHistoryFeature getAirportDayHistoryFeature)
+    public AirportController(IGetAirportsFeature getAirportsFeature, IGetAirportDayHistoryFeature getAirportDayHistoryFeature)
     {
-        _getAirportSummariesFeature = getAirportSummariesFeature;
+        _getAirportsFeature = getAirportsFeature;
         _getAirportDayHistoryFeature = getAirportDayHistoryFeature;
     }
     
     [HttpGet]
     public async Task<IActionResult> GetAirportSummaries()
     {
-        var airports = await _getAirportSummariesFeature.GetAirportSummariesAsync();
+        var airports = await _getAirportsFeature.GetAirportSummariesAsync();
         return Ok(airports);
     }
 
