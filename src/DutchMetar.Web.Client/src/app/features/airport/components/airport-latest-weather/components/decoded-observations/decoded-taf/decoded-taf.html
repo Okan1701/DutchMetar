@@ -1,16 +1,17 @@
-<div>
-    <div class="header">Forecast issued at: <strong>{{ airportDetails().latestForecast?.issuedAt | date: "dd/MM HH:mm" }}z</strong></div>
-    <div class="header">
-        Valid from <strong>{{ airportDetails().latestForecast?.validFrom | date: "dd/MM HH:mm" : 'UTC' }}z</strong> to <strong>{{ airportDetails().latestForecast?.validTo | date: "dd/MM HH:mm" : 'UTC' }}z</strong>.
-    </div>
+@if (forecastHeader) {
     <div>
-        @if (forecastHeader) {
+        <div class="header">Forecast issued at: <strong>{{ airportDetails().latestForecast?.issuedAt | date: "dd/MM HH:mm" }}z</strong></div>
+        <div class="header">
+            Valid from <strong>{{ airportDetails().latestForecast?.validFrom | date: "dd/MM HH:mm" : 'UTC' }}z</strong> to <strong>{{ airportDetails().latestForecast?.validTo | date: "dd/MM HH:mm" : 'UTC' }}z</strong>.
+        </div>
+        <div>
             <app-decoded-taf-line [taf]="forecastHeader"></app-decoded-taf-line>
-        } @else {
-            <i>No initial forecast available</i>
-        }
+        </div>
     </div>
-</div>
+}
+@else {
+    <i>No initial forecast available</i>
+}
 @if (forecastChanges.length > 0) {
     <br>
     <div class="header">Forecast changes</div>
