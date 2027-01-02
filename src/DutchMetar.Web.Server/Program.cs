@@ -1,5 +1,5 @@
 using DutchMetar.Core.Features.Web.AirportPerDayHistory;
-using DutchMetar.Core.Features.Web.AirportSummary;
+using DutchMetar.Core.Features.Web.Airports;
 using DutchMetar.Core.Features.Web.MetarHistory;
 using DutchMetar.Core.Features.Web.TafHistory;
 using DutchMetar.Core.Infrastructure;
@@ -30,7 +30,7 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<DutchMetarContext>();
 builder.Services.AddDutchMetarDatabaseContext(builder.Configuration);
 builder.Services.AddDistributedCache(builder.Configuration, builder.Environment);
-builder.Services.AddAirportSummaryFeature();
+builder.Services.AddAirportsFeature(builder.Configuration);
 builder.Services.AddAirportDayHistoryFeature();
 builder.Services.AddMetarHistoryFeature();
 builder.Services.AddTafHistoryFeature();

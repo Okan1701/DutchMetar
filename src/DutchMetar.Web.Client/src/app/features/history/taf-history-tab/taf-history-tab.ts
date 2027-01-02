@@ -1,4 +1,4 @@
-import { Component, effect, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TafService } from '../../../shared/services/taf-service';
 import { TafHistory } from '../../../shared/models/taf/taf-history';
@@ -33,6 +33,7 @@ export class TafHistoryTab {
     private readonly activeIcao = signal<string | undefined>(undefined);
 
     constructor(private readonly tafService: TafService) {
+        inject(DestroyRef).onDestroy(() => this.tafService.cancelHistory());
         effect(() => this.activeIcao.set(this.icao()));
         effect(() => {
             this.refreshToken();

@@ -1,9 +1,15 @@
 .airport-item {
-    border-bottom: 1px solid #2b2b2b;
+    border-top: 1px solid #2b2b2b;
     position: relative;
     overflow: hidden;
     contain: layout;
+    transition: background-color 120ms ease-out;
 }
+
+// Might be needed for the future
+// :host(.last-airport-item) .airport-item {
+//     border-bottom: 1px solid #2b2b2b;
+// }
 
 .airport-item-content {
     padding: 20px;
@@ -20,9 +26,12 @@
     cursor: pointer;
 }
 
+.airport-item:not(.active):hover {
+    background-color: var(--mat-sys-surface-container-high);
+}
+
 .title {
     font-size: var(--mat-list-list-item-label-text-size, var(--mat-sys-body-large-size));
-    margin-bottom: 10px;
 }
 
 .active {
@@ -46,4 +55,27 @@
 
 .marginal {
     color: yellow;
+}
+
+.main-content {
+    line-height: 16px;
+}
+
+.name-block {
+    margin-bottom: 10px;
+}
+
+.gray {
+    color: gray;
+}
+
+.icon-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+
+.subname {
+    text-transform: uppercase;
 }

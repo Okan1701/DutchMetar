@@ -1,21 +1,26 @@
 using DutchMetar.Core.Domain.Entities;
 using DutchMetar.Core.Domain.Enums;
-using DutchMetar.Core.Features.Web.AirportSummary;
+using DutchMetar.Core.Features.Web.Airports;
+using DutchMetar.Core.Features.Web.Airports.Infrastructure.Options;
+using DutchMetar.Core.Features.Web.Airports.Infrastructure.Repositories;
+using DutchMetar.Core.Features.Web.Airports.Models;
 using DutchMetar.Core.Helpers.Enums;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NSubstitute;
+using AirportEntity = DutchMetar.Core.Domain.Entities.Airport;
+using AirportSummaryModel = DutchMetar.Core.Features.Web.Airports.Models.Airport;
 
-namespace DutchMetar.Core.Tests.Features.Web.AirportSummary;
+namespace DutchMetar.Core.Tests.Features.Web.Airports;
 
-public class GetAirportSummariesFeatureTests : TestsWithContext
+public class GetAirportsFeatureTests : TestsWithContext
 {
     [Fact]
     public async Task GetAirportSummariesAsync_WithReports_ReturnsLatestMappedReports()
     {
-        var airport = new Airport { Icao = "EHAM", Name = "Schiphol" };
+        var airport = new AirportEntity { Icao = "EHAM", Name = "Schiphol" };
         var olderIssuedAt = new DateTimeOffset(2026, 10, 4, 10, 0, 0, TimeSpan.Zero);
         var latestIssuedAt = olderIssuedAt.AddHours(1);
         var latestMetar = new Metar
@@ -104,9 +109,11 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
 
         var result = await CreateFeature().GetAirportSummariesAsync();
 
-        var summary = Assert.Single(result);
+        var summary = Assert.Single(result.Airports);
         Assert.Equal("EHAM", summary.Icao);
         Assert.Equal("Schiphol", summary.Name);
+        Assert.Equal("KNMI", summary.Source);
+        Assert.True(summary.HasHistory);
         Assert.Equal(latestMetar.LastUpdatedAt, summary.LastUpdated);
         Assert.Equal(MetarMeteoCondition.Imc, summary.MeteoCondition);
         Assert.NotNull(summary.LatestWeather);
@@ -157,8 +164,8 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
     [Fact]
     public async Task GetAirportSummariesAsync_WithoutMetars_ExcludesAirportAndLeavesForecastNull()
     {
-        var airportWithMetar = new Airport { Icao = "EHAM", Name = "Schiphol" };
-        var airportWithoutMetar = new Airport { Icao = "EHRD", Name = "Rotterdam" };
+        var airportWithMetar = new AirportEntity { Icao = "EHAM", Name = "Schiphol" };
+        var airportWithoutMetar = new AirportEntity { Icao = "EHRD", Name = "Rotterdam" };
         Context.Airports.AddRange(airportWithMetar, airportWithoutMetar);
         Context.Metars.Add(new Metar
         {
@@ -177,7 +184,7 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
 
         var result = await CreateFeature().GetAirportSummariesAsync();
 
-        var summary = Assert.Single(result);
+        var summary = Assert.Single(result.Airports);
         Assert.Equal("EHAM", summary.Icao);
         Assert.Null(summary.LatestForecast);
     }
@@ -185,7 +192,7 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
     [Fact]
     public async Task GetAirportSummariesAsync_WithTafWithoutIssueTime_UsesMinimumDate()
     {
-        var airport = new Airport { Icao = "EHAM", Name = "Schiphol" };
+        var airport = new AirportEntity { Icao = "EHAM", Name = "Schiphol" };
         Context.Airports.Add(airport);
         Context.Metars.Add(new Metar
         {
@@ -199,7 +206,7 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
 
         var result = await CreateFeature().GetAirportSummariesAsync();
 
-        Assert.Equal(DateTimeOffset.MinValue, Assert.Single(result).LatestForecast!.IssuedAt);
+        Assert.Equal(DateTimeOffset.MinValue, Assert.Single(result.Airports).LatestForecast!.IssuedAt);
     }
 
     [Fact]
@@ -207,7 +214,7 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
     {
         for (var index = 0; index < 101; index++)
         {
-            var airport = new Airport { Icao = $"EH{index:00}", Name = $"Airport {index}" };
+            var airport = new AirportEntity { Icao = $"EH{index:00}", Name = $"Airport {index}" };
             Context.Airports.Add(airport);
             Context.Metars.Add(new Metar
             {
@@ -222,21 +229,22 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
 
         var result = await CreateFeature().GetAirportSummariesAsync();
 
-        Assert.Equal(100, result.Count);
+        Assert.Equal(100, result.Airports.Count);
     }
 
     [Fact]
     public async Task GetAirportSummariesAsync_WithCachedSummaries_ReturnsCachedWeatherAndForecast()
     {
         var cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
-        var airport = new Airport { Icao = "EHAM", Name = "Schiphol" };
+        var airport = new AirportEntity { Icao = "EHAM", Name = "Schiphol" };
         var issuedAt = new DateTimeOffset(2026, 10, 4, 10, 0, 0, TimeSpan.Zero);
         var metar = new Metar { Airport = airport, RawMetar = "EHAM METAR", IssuedAt = issuedAt };
         var taf = new Taf { Airport = airport, RawTaf = "EHAM TAF", IssuedAt = issuedAt };
         Context.Metars.Add(metar);
         Context.Tafs.Add(taf);
         await Context.SaveChangesAsync();
-        await CreateFeature(cache).GetAirportSummariesAsync();
+        var initialResult = await CreateFeature(cache).GetAirportSummariesAsync();
+        Assert.NotEqual(Guid.Empty, initialResult.RequestId);
 
         metar.RawMetar = "UPDATED METAR";
         taf.RawTaf = "UPDATED TAF";
@@ -244,7 +252,8 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
 
         var result = await CreateFeature(cache).GetAirportSummariesAsync();
 
-        var summary = Assert.Single(result);
+        var summary = Assert.Single(result.Airports);
+        Assert.Equal(initialResult.RequestId, result.RequestId);
         Assert.Equal("EHAM", summary.Icao);
         Assert.Equal("Schiphol", summary.Name);
         Assert.Equal("EHAM METAR", summary.LatestWeather!.RawMetar);
@@ -267,7 +276,7 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
                 ? Task.CompletedTask
                 : Task.FromException(new InvalidOperationException("Cache unavailable")));
 
-        var airport = new Airport { Icao = "EHAM", Name = "Schiphol" };
+        var airport = new AirportEntity { Icao = "EHAM", Name = "Schiphol" };
         var issuedAt = new DateTimeOffset(2026, 10, 4, 10, 0, 0, TimeSpan.Zero);
         Context.Airports.Add(airport);
         Context.Metars.Add(new Metar { Airport = airport, RawMetar = "EHAM METAR", IssuedAt = issuedAt });
@@ -275,18 +284,71 @@ public class GetAirportSummariesFeatureTests : TestsWithContext
 
         var result = await CreateFeature(cache).GetAirportSummariesAsync();
 
-        var summary = Assert.Single(result);
+        var summary = Assert.Single(result.Airports);
         Assert.Equal("EHAM", summary.Icao);
         Assert.Equal("EHAM METAR", summary.LatestWeather!.RawMetar);
     }
 
-    private GetAirportSummariesFeature CreateFeature(IDistributedCache? cache = null)
+    [Fact]
+    public async Task GetAirportSummariesAsync_WithExternalSummaries_PrefersLocalAndCachesCombinedResult()
+    {
+        var cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
+        var external = Substitute.For<IAirportSummaryRepository>();
+        var airport = new AirportEntity { Icao = "EHWO", Name = "Woensdrecht" };
+        Context.Metars.Add(new Metar { Airport = airport, RawMetar = "LOCAL METAR", IssuedAt = DateTimeOffset.UtcNow });
+        await Context.SaveChangesAsync();
+        external.GetAirportSummariesAsync().Returns(
+        [
+            new AirportSummaryModel { Icao = "ehwo", Source = "AviationWeather.gov" },
+            new AirportSummaryModel { Icao = "EHDL", Source = "AviationWeather.gov" }
+        ]);
+        var feature = CreateFeature(cache: cache, external: external, externalEnabled: true);
+
+        var result = (await feature.GetAirportSummariesAsync()).Airports.ToArray();
+        var cachedResult = await CreateFeature(cache: cache, external: external, externalEnabled: true)
+            .GetAirportSummariesAsync();
+
+        Assert.Equal(["EHDL", "EHWO"], result.Select(x => x.Icao));
+        Assert.Equal(["EHDL", "EHWO"], cachedResult.Airports.Select(x => x.Icao));
+        Assert.Equal("AviationWeather.gov", result[0].Source);
+        Assert.False(result[0].HasHistory);
+        Assert.Equal("KNMI", result[1].Source);
+        Assert.True(result[1].HasHistory);
+        Assert.Equal("LOCAL METAR", result[1].LatestWeather!.RawMetar);
+        await external.Received(1).GetAirportSummariesAsync();
+    }
+
+    [Fact]
+    public async Task GetAirportSummariesAsync_WhenExternalDisabled_ReturnsOnlyLocalWithoutCallingSource()
+    {
+        var external = Substitute.For<IAirportSummaryRepository>();
+        var airport = new AirportEntity { Icao = "EHAM", Name = "Schiphol" };
+        Context.Metars.Add(new Metar { Airport = airport, RawMetar = "EHAM METAR", IssuedAt = DateTimeOffset.UtcNow });
+        await Context.SaveChangesAsync();
+
+        var result = await CreateFeature(external: external).GetAirportSummariesAsync();
+
+        Assert.Equal("EHAM", Assert.Single(result.Airports).Icao);
+        await external.DidNotReceive().GetAirportSummariesAsync();
+    }
+
+    private GetAirportsFeature CreateFeature(
+        IDistributedCache? cache = null,
+        IAirportSummaryRepository? external = null,
+        bool externalEnabled = false)
     {
         cache ??= new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
+        var airportSummaryRepository = external ?? Substitute.For<IAirportSummaryRepository>();
+        if (external is null)
+        {
+            airportSummaryRepository.GetAirportSummariesAsync().Returns(Array.Empty<AirportSummaryModel>());
+        }
 
-        return new GetAirportSummariesFeature(
+        return new GetAirportsFeature(
             Context,
             cache,
-            Substitute.For<ILogger<GetAirportSummariesFeature>>());
+            Substitute.For<ILogger<GetAirportsFeature>>(),
+            airportSummaryRepository,
+            Options.Create(new AviationWeatherApiOptions { Enabled = externalEnabled }));
     }
 }

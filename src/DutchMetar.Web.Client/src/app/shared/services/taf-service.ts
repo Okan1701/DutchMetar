@@ -19,7 +19,7 @@ export class TafService {
         totalItems: 0,
         airportName: '',
     });
-    private readonly historyRequests = new Subject<TafHistoryRequest>();
+    private readonly historyRequests = new Subject<TafHistoryRequest | null>();
 
     private readonly tafEndpoint = '/api/taf';
 
@@ -27,6 +27,7 @@ export class TafService {
         this.historyRequests
             .pipe(
                 switchMap((request) => {
+                    if (!request) return EMPTY;
                     this.statusSubject.next('loading');
                     return this.httpClient.get<TafHistory>(this.buildUrl(request)).pipe(
                         tap((data) => {
@@ -53,6 +54,10 @@ export class TafService {
 
     public getTafHistory(request: TafHistoryRequest): void {
         this.historyRequests.next(request);
+    }
+
+    public cancelHistory(): void {
+        this.historyRequests.next(null);
     }
 
     private buildUrl(request: TafHistoryRequest): string {

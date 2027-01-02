@@ -1,4 +1,4 @@
-import { Component, effect, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MetarService } from '../../../shared/services/metar-service';
 import { MetarHistory } from '../../../shared/models/metar/metar-history';
@@ -33,6 +33,7 @@ export class MetarHistoryTab {
     private readonly activeIcao = signal<string | undefined>(undefined);
 
     constructor(private readonly metarService: MetarService) {
+        inject(DestroyRef).onDestroy(() => this.metarService.cancelHistory());
         effect(() => this.activeIcao.set(this.icao()));
         effect(() => {
             this.refreshToken();

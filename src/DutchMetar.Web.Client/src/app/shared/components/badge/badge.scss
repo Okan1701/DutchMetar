@@ -3,6 +3,15 @@
     border-radius: 10px;
     text-align: center;
     font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 20px;
+}
+
+.slim {
+    padding: 3px 4px;
+    height: 10px;
 }
 
 .success {

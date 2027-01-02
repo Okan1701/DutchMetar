@@ -3,6 +3,7 @@ import { By } from '@angular/platform-browser';
 import { provideRouter, Router, RouterLink } from '@angular/router';
 import { AirportNavListItem } from './airport-nav-list-item';
 import { AirportSummary } from '../../../models/airport/airport-summary';
+import { CeilingType } from '../../../enums/ceiling-type';
 import { MeteoCondition } from '../../../types/meteo-condition';
 import { Badge } from '../../badge/badge';
 
@@ -10,6 +11,8 @@ describe('AirportNavListItem', () => {
     let fixture: ComponentFixture<AirportNavListItem>;
     const airport: AirportSummary = {
         icao: 'EHAM',
+        source: 'KNMI',
+        hasHistory: true,
         meteoCondition: MeteoCondition.Vmc,
         lastUpdated: new Date(),
         latestWeather: {
@@ -73,6 +76,23 @@ describe('AirportNavListItem', () => {
             { text: 'VMC', type: 'success' },
             { text: 'AUTO', type: 'neutral' },
         ]);
+    });
+
+    it('shows the lowest ceiling regardless of cloud coverage type', () => {
+        fixture.componentRef.setInput('airport', {
+            ...airport,
+            latestWeather: {
+                ...airport.latestWeather,
+                ceilings: [
+                    { type: CeilingType.Few, height: 6000 },
+                    { type: CeilingType.Overcast, height: 1500 },
+                    { type: CeilingType.Broken, height: 2500 },
+                ],
+            },
+        });
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.textContent).toContain('OVC 1,500 ft');
     });
 
     it.each([

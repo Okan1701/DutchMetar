@@ -1,36 +1,49 @@
 ﻿using DutchMetar.Core.Domain.Entities;
-using DutchMetar.Core.Features.Web.AirportSummary.Interfaces;
-using DutchMetar.Core.Features.Web.AirportSummary.Models;
+using DutchMetar.Core.Features.Web.Airports.Infrastructure.Options;
+using DutchMetar.Core.Features.Web.Airports.Infrastructure.Repositories;
+using DutchMetar.Core.Features.Web.Airports.Interfaces;
+using DutchMetar.Core.Features.Web.Airports.Models;
 using DutchMetar.Core.Helpers;
 using DutchMetar.Core.Infrastructure.Cache;
 using DutchMetar.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using AirportSummaryModel = DutchMetar.Core.Features.Web.Airports.Models.Airport;
 
-namespace DutchMetar.Core.Features.Web.AirportSummary;
+namespace DutchMetar.Core.Features.Web.Airports;
 
-public class GetAirportSummariesFeature : IGetAirportSummariesFeature
+public class GetAirportsFeature : IGetAirportsFeature
 {
     private readonly DutchMetarContext _dbContext;
     private readonly IDistributedCache _cache;
-    private readonly ILogger<GetAirportSummariesFeature> _logger;
+    private readonly ILogger<GetAirportsFeature> _logger;
+    private readonly IAirportSummaryRepository _airportSummaryRepository;
+    private readonly AviationWeatherApiOptions _options;
 
     private readonly DistributedCacheEntryOptions _cacheOptions = new()
     {
         AbsoluteExpirationRelativeToNow = new TimeSpan(0, 1, 0)
     };
     
-    public GetAirportSummariesFeature(DutchMetarContext dbContext, IDistributedCache cache, ILogger<GetAirportSummariesFeature> logger)
+    public GetAirportsFeature(
+        DutchMetarContext dbContext,
+        IDistributedCache cache,
+        ILogger<GetAirportsFeature> logger,
+        IAirportSummaryRepository airportSummaryRepository,
+        IOptions<AviationWeatherApiOptions> options)
     {
         _dbContext = dbContext;
         _cache = cache;
         _logger = logger;
+        _airportSummaryRepository = airportSummaryRepository;
+        _options = options.Value;
     }
 
-    public async Task<ICollection<SingleAirportSummary>> GetAirportSummariesAsync()
+    public async Task<AirportsResult> GetAirportSummariesAsync()
     {
-        var existingCachedData = await _cache.TryGetJsonAsync<SingleAirportSummary[]>(
+        var existingCachedData = await _cache.TryGetJsonAsync<AirportsResult>(
             CacheConstants.AirportCacheKey,
             _logger);
         if (existingCachedData != null)
@@ -38,7 +51,35 @@ public class GetAirportSummariesFeature : IGetAirportSummariesFeature
             _logger.LogDebug("Using existing airport data from cache.");
             return existingCachedData;
         }
-        
+
+        var local = await GetLocalAirportSummariesAsync();
+        IEnumerable<AirportSummaryModel> summaries = local;
+        if (_options.Enabled)
+        {
+            var additionalAirports = await _airportSummaryRepository.GetAirportSummariesAsync();
+            summaries = summaries.Concat(additionalAirports);
+        }
+
+        var result = new AirportsResult
+        {
+            RequestId = Guid.NewGuid(),
+            Airports = summaries
+            .DistinctBy(x => x.Icao, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(x => x.Icao, StringComparer.OrdinalIgnoreCase)
+            .ToArray()
+        };
+
+        await _cache.TrySetJsonAsync(
+            CacheConstants.AirportCacheKey,
+            result,
+            _cacheOptions,
+            _logger);
+
+        return result;
+    }
+
+    private async Task<ICollection<AirportSummaryModel>> GetLocalAirportSummariesAsync()
+    {
         var allAirports = await _dbContext.Airports
             .AsNoTracking()
             .Where(x => x.MetarReports.Any())
@@ -62,11 +103,12 @@ public class GetAirportSummariesFeature : IGetAirportSummariesFeature
             var latestMetar = airport.MetarReports
                 .OrderByDescending(m => m.IssuedAt)
                 .First();
-            var summary = new SingleAirportSummary
+            var summary = new AirportSummaryModel
             {
-                Id = Guid.NewGuid(),
                 Icao = airport.Icao,
                 Name = airport.Name,
+                Source = Constants.KnmiSource,
+                HasHistory = true,
                 MeteoCondition = MeteoConditionsHelper.GetMeteoCondition(latestMetar),
                 LatestWeather = MapMetarEntityToModel(latestMetar)
             };
@@ -83,12 +125,6 @@ public class GetAirportSummariesFeature : IGetAirportSummariesFeature
             return summary;
         }).ToArray();
 
-        await _cache.TrySetJsonAsync(
-            CacheConstants.AirportCacheKey,
-            mappedAirports,
-            _cacheOptions,
-            _logger);
-        
         return mappedAirports;
     }
 

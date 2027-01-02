@@ -9,6 +9,8 @@ describe('AirportPageHeader', () => {
     let fixture: ComponentFixture<AirportPageHeader>;
     const airport: AirportSummary = {
         icao: 'EHAM',
+        source: 'KNMI',
+        hasHistory: true,
         name: 'Schiphol',
         lastUpdated: new Date('2026-10-17T12:25:00Z'),
         meteoCondition: MeteoCondition.Imc,
@@ -38,6 +40,13 @@ describe('AirportPageHeader', () => {
         expect(text).toContain('COR');
         expect(text).toContain('IMC');
         expect(text).toContain('AUTO');
+    });
+
+    it('renders the source supplied by the airport summary', () => {
+        fixture.componentRef.setInput('airport', { ...airport, source: 'AviationWeather.gov' });
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.textContent).toContain('Source: AviationWeather.gov');
     });
 
     it('emits refreshClicked when the refresh button is clicked', () => {

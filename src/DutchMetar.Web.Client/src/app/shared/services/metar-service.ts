@@ -19,13 +19,14 @@ export class MetarService {
         totalItems: 0,
         airportName: '',
     });
-    private readonly historyRequests = new Subject<MetarHistoryRequest>();
+    private readonly historyRequests = new Subject<MetarHistoryRequest | null>();
     private readonly metarEndpoint = '/api/metar';
 
     constructor() {
         this.historyRequests
             .pipe(
                 switchMap((request) => {
+                    if (!request) return EMPTY;
                     this.statusSubject.next('loading');
                     return this.httpClient.get<MetarHistory>(this.buildUrl(request)).pipe(
                         tap((data) => {
@@ -52,6 +53,10 @@ export class MetarService {
 
     public getMetarHistory(request: MetarHistoryRequest): void {
         this.historyRequests.next(request);
+    }
+
+    public cancelHistory(): void {
+        this.historyRequests.next(null);
     }
 
     private buildUrl(request: MetarHistoryRequest): string {

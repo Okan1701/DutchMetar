@@ -25,12 +25,15 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MeteoCondition } from '../../shared/types/meteo-condition';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
+import { MatDialog } from '@angular/material/dialog';
 import { AirportSummary } from '../../shared/models/airport/airport-summary';
 import { AirportDayHistory } from '../../shared/models/airport/airport-day-history';
 import { LoadingStatus } from '../../shared/types/status';
 import { HttpErrorResponse } from '@angular/common/http';
 import { StatusDisplay } from '../../shared/components/status-display/status-display';
 import { AirportPageHeader } from '../../shared/components/airport-page-header/airport-page-header';
+import { KNMI_SOURCE } from '../../shared/constants/airport-source';
+import { HistoryUnavailableDialog } from './components/history-unavailable-dialog/history-unavailable-dialog';
 
 @Component({
     selector: 'app-airport',
@@ -52,6 +55,8 @@ export class Airport {
     protected airportDetails = signal<AirportSummary>({
         name: '',
         icao: '',
+        source: '',
+        hasHistory: false,
         lastUpdated: new Date(),
         meteoCondition: MeteoCondition.None,
     });
@@ -70,6 +75,7 @@ export class Airport {
         route: ActivatedRoute,
         private readonly router: Router,
         private readonly airportService: AirportService,
+        private readonly dialog: MatDialog,
     ) {
         this.isRefreshDisabled$ = combineLatest([
             this.airportService.loadingStatus$,
@@ -101,13 +107,25 @@ export class Airport {
 
         combineLatest([
             toObservable(this.airportIcao).pipe(filter((icao) => !!icao)),
+            this.airportService.currentAirport$.pipe(
+                distinctUntilChanged((a, b) =>
+                    a.icao.toUpperCase() === b.icao.toUpperCase() && a.hasHistory === b.hasHistory,
+                ),
+            ),
             this.historyDate$,
             this.refreshClicked$,
         ])
             .pipe(
-                switchMap(([icao, date]) => {
+                switchMap(([icao, airport, date]) => {
                     this.historyLoadingStatus.set('loading');
                     this.airportHistory.set(undefined);
+                    if (airport.icao.toUpperCase() !== icao.toUpperCase()) {
+                        return EMPTY;
+                    }
+                    if (!airport.hasHistory) {
+                        this.historyLoadingStatus.set('success');
+                        return EMPTY;
+                    }
                     return this.airportService.getAirportHistory(icao, date).pipe(
                         tap((history) => {
                             this.airportHistory.set(history);
@@ -138,5 +156,9 @@ export class Airport {
 
     protected history(): void {
         this.router.navigate(['history', this.airportIcao()]);
+    }
+
+    protected openHistoryInfo(): void {
+        this.dialog.open(HistoryUnavailableDialog, { width: '480px', maxWidth: '90vw' });
     }
 }

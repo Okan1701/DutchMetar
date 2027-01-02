@@ -55,6 +55,14 @@ h2 {
     font-weight: 500;
 }
 
+app-airport-nav-list .airport-section .mat-expansion-panel-header {
+  padding: 0 12px;
+}
+
+app-airport-nav-list .airport-section .mat-expansion-panel-body {
+  padding: 0;
+}
+
 :root {
     --app-default-element-gap: 20px;
     --app-default-element-gap-mobile: 15px;

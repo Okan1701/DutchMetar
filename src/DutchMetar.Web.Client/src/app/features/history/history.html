@@ -6,16 +6,18 @@
             (refreshClicked)="refresh()"
     ></app-airport-page-header>
 
-    <mat-tab-group>
-        <mat-tab label="METAR">
-            <ng-template matTabContent>
-                <app-metar-history-tab class="tab-content" [icao]="airportIcao()" [refreshToken]="refreshToken()" (statusChanged)="setTabLoadingStatus($event)"></app-metar-history-tab>
-            </ng-template>
-        </mat-tab>
-        <mat-tab label="TAF">
-            <ng-template matTabContent>
-                <app-taf-history-tab class="tab-content" [icao]="airportIcao()" [refreshToken]="refreshToken()" (statusChanged)="setTabLoadingStatus($event)"></app-taf-history-tab>
-            </ng-template>
-        </mat-tab>
-    </mat-tab-group>
+    @if (airportDetails().hasHistory && airportDetails().icao.toUpperCase() === airportIcao().toUpperCase()) {
+        <mat-tab-group>
+            <mat-tab label="METAR">
+                <ng-template matTabContent>
+                    <app-metar-history-tab class="tab-content" [icao]="airportIcao()" [refreshToken]="refreshToken()" (statusChanged)="setTabLoadingStatus($event)"></app-metar-history-tab>
+                </ng-template>
+            </mat-tab>
+            <mat-tab label="TAF">
+                <ng-template matTabContent>
+                    <app-taf-history-tab class="tab-content" [icao]="airportIcao()" [refreshToken]="refreshToken()" (statusChanged)="setTabLoadingStatus($event)"></app-taf-history-tab>
+                </ng-template>
+            </mat-tab>
+        </mat-tab-group>
+    }
 </app-stack>

@@ -1,6 +1,6 @@
 ﻿using DutchMetar.Core.Domain.Enums;
 
-namespace DutchMetar.Core.Features.Web.AirportSummary.Models;
+namespace DutchMetar.Core.Features.Web.Airports.Models;
 
 public class AirportMetarCeiling
 {

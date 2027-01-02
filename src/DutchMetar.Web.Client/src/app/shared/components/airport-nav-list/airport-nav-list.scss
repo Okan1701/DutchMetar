@@ -8,3 +8,28 @@
         )
     );
 }
+
+.airport-section + .airport-section {
+    margin-top: 6px;
+}
+
+.section-title {
+    color: var(--mat-sys-primary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: flex;
+    gap: 3px;
+}
+
+.airport-section {
+    @include mat.expansion-overrides(
+        (
+            container-background-color: #0c0c0c,
+            container-elevation-shadow: none,
+        )
+    );
+    --mat-expansion-header-collapsed-state-height: 40px;
+    --mat-expansion-header-expanded-state-height: 40px;
+    border-radius: 0;
+}
+
