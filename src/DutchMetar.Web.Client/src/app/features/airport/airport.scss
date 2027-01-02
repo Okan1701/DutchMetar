@@ -3,3 +3,21 @@
     justify-content: space-between;
     align-items: baseline;
 }
+
+.history-unavailable {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    justify-content: center;
+    width: 100%;
+    min-height: 200px;
+    color: #979797;
+    text-align: center;
+}
+
+.history-unavailable .large-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 48px;
+}

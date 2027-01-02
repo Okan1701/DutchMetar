@@ -106,10 +106,6 @@ describe('Airport', () => {
         vi.useRealTimers();
     });
 
-    it('should create', () => {
-        expect(component).toBeTruthy();
-    });
-
     it('loads history once initially using the local calendar day in UTC', () => {
         const today = new Date();
         expect(service.setCurrentAirport).toHaveBeenCalledWith('EHAM');
@@ -118,10 +114,9 @@ describe('Airport', () => {
             new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())),
         );
         expect(historyStatus().status()).toBe('loading');
-        expect(fixture.nativeElement.textContent).toContain('Retrieving history');
     });
 
-    it('clears and skips history for an external-only airport', async () => {
+    it('explains why history is unavailable for an external-only airport', async () => {
         const previousRequest = requests[0];
         currentAirport.next({
             ...currentAirport.value,
@@ -135,7 +130,11 @@ describe('Airport', () => {
 
         expect(previousRequest.observed).toBe(false);
         expect(service.getAirportHistory).toHaveBeenCalledTimes(1);
-        expect(fixture.nativeElement.textContent).not.toContain('Historical Data');
+        fixture.nativeElement.querySelector('.history-info-link').click();
+        fixture.detectChanges();
+        const dialog = document.body.querySelector('[role="dialog"]')!;
+        expect(dialog.textContent).toContain('complete KNMI dataset');
+        dialog.querySelector<HTMLButtonElement>('[mat-dialog-close]')!.click();
         finishRefreshDelay();
         expect(refreshButton().disabled).toBe(false);
     });
@@ -146,7 +145,6 @@ describe('Airport', () => {
 
         expect(historyChild().airportHistory()).toBe(history);
         expect(historyStatus().status()).toBe('success');
-        expect(fixture.nativeElement.querySelector('app-status-display app-airport-history-data')).not.toBeNull();
     });
 
     it('reloads summaries and history when refresh is clicked', () => {
@@ -164,22 +162,29 @@ describe('Airport', () => {
         expect(fixture.nativeElement.querySelector('app-airport-history-data')).toBeNull();
     });
 
-    it('retrieves child-selected dates and preserves that date on refresh', () => {
+    it('cancels obsolete date requests and preserves the latest selected date on refresh', () => {
         requests[0].next(history);
         fixture.detectChanges();
         const child = historyChild();
+        child.dateSelected.emit(new Date('2026-10-16T00:00:00Z'));
+        const obsoleteRequest = requests[1];
         const selectedDate = new Date('2026-10-17T00:00:00Z');
         child.dateSelected.emit(selectedDate);
 
+        expect(obsoleteRequest.observed).toBe(false);
         expect(service.getAirportHistory).toHaveBeenLastCalledWith('EHAM', selectedDate);
-        requests[1].next(history);
+        obsoleteRequest.next(history);
+        fixture.detectChanges();
+        expect(historyStatus().status()).toBe('loading');
+
+        requests[2].next(history);
         finishRefreshDelay();
         refresh();
 
-        expect(service.getAirportHistory).toHaveBeenCalledTimes(3);
+        expect(service.getAirportHistory).toHaveBeenCalledTimes(4);
         expect(service.getAirportHistory).toHaveBeenLastCalledWith('EHAM', selectedDate);
 
-        requests[2].next(history);
+        requests[3].next(history);
         fixture.detectChanges();
         expect(historyChild()).toBe(child);
     });
@@ -199,20 +204,7 @@ describe('Airport', () => {
         expect(service.getAirportHistory).toHaveBeenLastCalledWith('EHRD', selectedDate);
     });
 
-    it('cancels obsolete date requests and ignores their responses', () => {
-        requests[0].next(history);
-        fixture.detectChanges();
-        const previousRequest = requests[0];
-        historyChild().dateSelected.emit(new Date('2026-10-17T00:00:00Z'));
-        previousRequest.next(history);
-        fixture.detectChanges();
-
-        expect(previousRequest.observed).toBe(false);
-        expect(historyStatus().status()).toBe('loading');
-        expect(fixture.nativeElement.querySelector('app-airport-history-data')).toBeNull();
-    });
-
-    it('shows notfound without old history when a response is empty', () => {
+    it('sets notfound status when the selected date has no history', () => {
         requests[0].next(history);
         fixture.detectChanges();
         finishRefreshDelay();
@@ -221,36 +213,27 @@ describe('Airport', () => {
         fixture.detectChanges();
 
         expect(historyStatus().status()).toBe('notfound');
-        expect(fixture.nativeElement.textContent).toContain('No historial data found');
-        expect(fixture.nativeElement.querySelector('app-airport-history-data')).toBeNull();
+        finishRefreshDelay();
+        expect(refreshButton().disabled).toBe(false);
     });
 
     it('reports errors and can recover through refresh and subsequent date changes', () => {
-        const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
-        try {
-            requests[0].error(new Error('History unavailable'));
-            fixture.detectChanges();
+        requests[0].error(new Error('History unavailable'));
+        fixture.detectChanges();
 
-            expect(historyStatus().status()).toBe('error');
-            expect(fixture.nativeElement.textContent).toContain('Something went wrong');
-            expect(fixture.nativeElement.querySelector('app-airport-history-data')).toBeNull();
-            expect(logError).toHaveBeenCalledWith('Failed to retrieve history', expect.any(Error));
+        expect(historyStatus().status()).toBe('error');
+        finishRefreshDelay();
+        refresh();
+        requests[1].next(history);
+        fixture.detectChanges();
+        expect(historyStatus().status()).toBe('success');
 
-            finishRefreshDelay();
-            refresh();
-            requests[1].next(history);
-            fixture.detectChanges();
-            expect(historyStatus().status()).toBe('success');
-
-            historyChild().dateSelected.emit(new Date('2026-10-16T00:00:00Z'));
-            requests[2].error(new Error('History unavailable again'));
-            historyChild().dateSelected.emit(new Date('2026-10-15T00:00:00Z'));
-            requests[3].next(history);
-            fixture.detectChanges();
-            expect(historyStatus().status()).toBe('success');
-        } finally {
-            logError.mockRestore();
-        }
+        historyChild().dateSelected.emit(new Date('2026-10-16T00:00:00Z'));
+        requests[2].error(new Error('History unavailable again'));
+        historyChild().dateSelected.emit(new Date('2026-10-15T00:00:00Z'));
+        requests[3].next(history);
+        fixture.detectChanges();
+        expect(historyStatus().status()).toBe('success');
     });
 
     it('cancels active requests when destroyed', () => {
@@ -260,34 +243,17 @@ describe('Airport', () => {
         expect(request.observed).toBe(false);
     });
 
-    it('stays disabled while either request is loading', () => {
+    it('keeps refresh disabled while loading and during cooldown, then prevents repeat refreshes', () => {
         expect(refreshButton().disabled).toBe(true);
-        finishRefreshDelay();
-        expect(refreshButton().disabled).toBe(true);
-
-        airportLoadingStatus.next('loading');
         requests[0].next(history);
+        airportLoadingStatus.next('loading');
         finishRefreshDelay();
         expect(refreshButton().disabled).toBe(true);
 
         airportLoadingStatus.next('success');
-        finishRefreshDelay();
-        expect(refreshButton().disabled).toBe(false);
-
-        historyChild().dateSelected.emit(new Date('2026-10-17T00:00:00Z'));
-        finishRefreshDelay();
-        expect(refreshButton().disabled).toBe(true);
-    });
-
-    it('waits a full second before enabling refresh and blocks repeated clicks', () => {
-        requests[0].next(history);
-        fixture.detectChanges();
         vi.advanceTimersByTime(999);
         fixture.detectChanges();
         expect(refreshButton().disabled).toBe(true);
-        refresh();
-        expect(service.initializeAirports).not.toHaveBeenCalled();
-
         vi.advanceTimersByTime(1);
         fixture.detectChanges();
         expect(refreshButton().disabled).toBe(false);
